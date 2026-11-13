@@ -25,6 +25,9 @@ export function SiteHeader() {
           <Link to="/" className={link} activeProps={active} activeOptions={{ exact: true }}>
             New
           </Link>
+          <Link to="/library" className={link} activeProps={active}>
+            Library
+          </Link>
           <Link to="/docs" className={link} activeProps={active}>
             API
           </Link>
