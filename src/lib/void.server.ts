@@ -38,6 +38,8 @@ export async function createPaste(input: PasteInput): Promise<string> {
       language: input.language,
       content_hash: hash,
       size_bytes: size,
+      preview: input.content.slice(0, 400),
+      line_count: input.content.split("\n").length,
     });
     if (!error) return id;
     if (error.code === "23505") {
@@ -130,4 +132,43 @@ export async function getStats(): Promise<{ pastes: number; images: number }> {
   const { data } = await supabaseAdmin.rpc("void_stats");
   const s = (data ?? {}) as { pastes?: number; images?: number };
   return { pastes: s.pastes ?? 0, images: s.images ?? 0 };
+}
+
+export async function getDbUptime(): Promise<number | null> {
+  const { data, error } = await supabaseAdmin.rpc("void_uptime");
+  return error || typeof data !== "number" ? null : data;
+}
+
+const PAGE_SIZE = 24;
+
+function escapeLike(q: string) {
+  return q.replace(/[\\%_,()]/g, (c) => `\\${c}`);
+}
+
+export async function listPastes(page: number, q: string, language: string) {
+  let query = supabaseAdmin
+    .from("pastes")
+    .select("id, title, language, preview, size_bytes, line_count, created_at", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
+  if (language) query = query.eq("language", language);
+  if (q) {
+    const e = escapeLike(q);
+    query = query.or(`title.ilike.%${e}%,id.ilike.%${e}%,preview.ilike.%${e}%`);
+  }
+  const { data, count, error } = await query;
+  if (error) throw new Error(error.message);
+  return { items: data ?? [], total: count ?? 0, pageSize: PAGE_SIZE };
+}
+
+export async function listImages(page: number, q: string) {
+  let query = supabaseAdmin
+    .from("images")
+    .select("id, ext, size_bytes, width, height, created_at", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
+  if (q) query = query.ilike("id", `%${escapeLike(q)}%`);
+  const { data, count, error } = await query;
+  if (error) throw new Error(error.message);
+  return { items: data ?? [], total: count ?? 0, pageSize: PAGE_SIZE };
 }

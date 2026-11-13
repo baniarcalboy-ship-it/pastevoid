@@ -16,6 +16,8 @@ export const IMAGE_TYPES = {
   "image/jpeg": "jpg",
   "image/webp": "webp",
   "image/gif": "gif",
+  "image/avif": "avif",
+  "image/bmp": "bmp",
 } as const;
 export type ImageMime = keyof typeof IMAGE_TYPES;
 export type ImageExt = (typeof IMAGE_TYPES)[ImageMime];
@@ -25,7 +27,11 @@ export const EXT_TO_MIME: Record<string, ImageMime> = {
   jpg: "image/jpeg",
   webp: "image/webp",
   gif: "image/gif",
+  avif: "image/avif",
+  bmp: "image/bmp",
 };
+
+export const SUPPORTED_IMAGE_LABEL = "PNG, JPEG, WebP, GIF, AVIF or BMP";
 
 export class ApiError extends Error {
   constructor(
@@ -149,6 +155,12 @@ export function sniffImage(bytes: Uint8Array): ImageMime | null {
     at(11) === 0x50
   )
     return "image/webp";
+  if (
+    at(4) === 0x66 && at(5) === 0x74 && at(6) === 0x79 && at(7) === 0x70 &&
+    at(8) === 0x61 && at(9) === 0x76 && at(10) === 0x69 && (at(11) === 0x66 || at(11) === 0x73)
+  )
+    return "image/avif";
+  if (at(0) === 0x42 && at(1) === 0x4d && bytes.length > 26) return "image/bmp";
   return null;
 }
 
@@ -178,6 +190,11 @@ export function imageDimensions(
     }
     return null;
   }
+  if (mime === "image/bmp") {
+    const i32 = (o: number) => at(o) | (at(o + 1) << 8) | (at(o + 2) << 16) | (at(o + 3) << 24);
+    return { width: Math.abs(i32(18)), height: Math.abs(i32(22)) };
+  }
+  if (mime === "image/avif") return null;
   const chunk = String.fromCharCode(at(12), at(13), at(14), at(15));
   if (chunk === "VP8 ") return { width: u16le(26) & 0x3fff, height: u16le(28) & 0x3fff };
   if (chunk === "VP8L") {
@@ -210,8 +227,9 @@ export function parseImagePayload(body: unknown): ParsedImage {
   }
   declared ??= "image/png";
   if (declared === "image/jpg") declared = "image/jpeg";
+  if (declared === "image/x-ms-bmp" || declared === "image/x-bmp") declared = "image/bmp";
   if (!(declared in IMAGE_TYPES))
-    throw new ApiError(400, `unsupported image type "${declared}" (use png, jpeg, webp or gif)`);
+    throw new ApiError(400, `unsupported image type "${declared}" (use png, jpeg, webp, gif, avif or bmp)`);
 
   payload = payload.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(payload)) throw new ApiError(400, "image is not valid base64");
@@ -230,7 +248,7 @@ export function parseImagePayload(body: unknown): ParsedImage {
   if (bytes.length > MAX_IMAGE_BYTES) throw new ApiError(413, "image exceeds 10 MB");
 
   const actual = sniffImage(bytes);
-  if (!actual) throw new ApiError(400, "data is not a PNG, JPEG, WebP or GIF image");
+  if (!actual) throw new ApiError(400, `data is not a ${SUPPORTED_IMAGE_LABEL} image`);
   const dims = imageDimensions(bytes, actual);
   return {
     bytes,

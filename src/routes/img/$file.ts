@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CORS_HEADERS, EXT_TO_MIME, json, preflight } from "@/lib/void.shared";
 
-const FILE_RE = /^([A-Za-z0-9]{6,32})\.(png|jpg|webp|gif)$/;
+const FILE_RE = /^([A-Za-z0-9]{6,32})\.(png|jpg|webp|gif|avif|bmp)$/;
 
 export const Route = createFileRoute("/img/$file")({
   server: {
