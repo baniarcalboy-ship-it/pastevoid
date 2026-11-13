@@ -15,6 +15,17 @@ import rust from "highlight.js/lib/languages/rust";
 import sql from "highlight.js/lib/languages/sql";
 import yaml from "highlight.js/lib/languages/yaml";
 import markdown from "highlight.js/lib/languages/markdown";
+import php from "highlight.js/lib/languages/php";
+import ruby from "highlight.js/lib/languages/ruby";
+import kotlin from "highlight.js/lib/languages/kotlin";
+import swift from "highlight.js/lib/languages/swift";
+import ini from "highlight.js/lib/languages/ini";
+import diff from "highlight.js/lib/languages/diff";
+import dockerfile from "highlight.js/lib/languages/dockerfile";
+import powershell from "highlight.js/lib/languages/powershell";
+import scss from "highlight.js/lib/languages/scss";
+import graphql from "highlight.js/lib/languages/graphql";
+import dart from "highlight.js/lib/languages/dart";
 
 const langs = {
   lua,
@@ -45,6 +56,14 @@ hljs.registerAliases(["cs", "c#"], { languageName: "csharp" });
 hljs.registerAliases(["c", "c++"], { languageName: "cpp" });
 hljs.registerAliases(["md"], { languageName: "markdown" });
 hljs.registerAliases(["yml"], { languageName: "yaml" });
+hljs.registerAliases(["toml"], { languageName: "ini" });
+hljs.registerAliases(["rb"], { languageName: "ruby" });
+hljs.registerAliases(["kt"], { languageName: "kotlin" });
+hljs.registerAliases(["ps1", "ps"], { languageName: "powershell" });
+hljs.registerAliases(["docker"], { languageName: "dockerfile" });
+hljs.registerAliases(["patch"], { languageName: "diff" });
+hljs.registerAliases(["jsx"], { languageName: "javascript" });
+hljs.registerAliases(["tsx"], { languageName: "typescript" });
 
 export const LANGUAGE_OPTIONS = [
   "plain",

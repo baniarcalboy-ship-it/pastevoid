@@ -142,7 +142,8 @@ export async function getDbUptime(): Promise<number | null> {
 const PAGE_SIZE = 24;
 
 function escapeLike(q: string) {
-  return q.replace(/[\\%_,()]/g, (c) => `\\${c}`);
+  // PostgREST filter syntax treats these as operators; drop them from search terms.
+  return q.replace(/[\\%_,()*:"'.]/g, " ").trim();
 }
 
 export async function listPastes(page: number, q: string, language: string) {
