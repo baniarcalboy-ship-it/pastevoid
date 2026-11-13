@@ -8,7 +8,20 @@ import { cn } from "@/lib/utils";
 
 type LibrarySearch = { tab?: "pastes" | "images"; q?: string; page?: number; lang?: string };
 
-const LANG_CHIPS = ["", "lua", "luau", "javascript", "typescript", "python", "json", "html", "bash", "csharp", "cpp", "sql"];
+const LANG_CHIPS = [
+  "",
+  "lua",
+  "luau",
+  "javascript",
+  "typescript",
+  "python",
+  "json",
+  "html",
+  "bash",
+  "csharp",
+  "cpp",
+  "sql",
+];
 
 export const Route = createFileRoute("/library")({
   validateSearch: (s: Record<string, unknown>): LibrarySearch => ({
@@ -17,7 +30,12 @@ export const Route = createFileRoute("/library")({
     page: Number(s.page) > 0 ? Math.floor(Number(s.page)) : undefined,
     lang: typeof s.lang === "string" && s.lang ? s.lang.slice(0, 32) : undefined,
   }),
-  loaderDeps: ({ search }) => ({ tab: search.tab ?? "pastes", q: search.q ?? "", page: search.page ?? 0, lang: search.lang ?? "" }),
+  loaderDeps: ({ search }) => ({
+    tab: search.tab ?? "pastes",
+    q: search.q ?? "",
+    page: search.page ?? 0,
+    lang: search.lang ?? "",
+  }),
   loader: ({ deps }) => fetchLibrary({ data: deps }),
   head: () => ({
     meta: [
@@ -50,7 +68,10 @@ function Library() {
   useEffect(() => {
     const t = setTimeout(() => {
       if ((search.q ?? "") !== q.trim())
-        navigate({ search: (prev) => ({ ...prev, q: q.trim() || undefined, page: undefined }), replace: true });
+        navigate({
+          search: (prev) => ({ ...prev, q: q.trim() || undefined, page: undefined }),
+          replace: true,
+        });
     }, 350);
     return () => clearTimeout(t);
   }, [q, search.q, navigate]);
@@ -65,7 +86,10 @@ function Library() {
           <h1 className="text-5xl font-semibold leading-[0.95] tracking-[-0.045em] sm:text-7xl">
             The <span className="font-display font-normal italic text-lime-gradient">library.</span>
           </h1>
-          <p className="max-w-sm text-muted-foreground">Everything that's gone into the void, newest first. Search by title, ID or the first lines of code.</p>
+          <p className="max-w-sm text-muted-foreground">
+            Everything that's gone into the void, newest first. Search by title, ID or the first
+            lines of code.
+          </p>
         </div>
 
         <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -82,12 +106,18 @@ function Library() {
                 search={{ tab: key === "images" ? "images" : undefined }}
                 className={cn(
                   "flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm transition-all",
-                  tab === key ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                  tab === key
+                    ? "bg-primary font-medium text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Icon className="size-3.5" />
                 {label}
-                {tab === key && <span className="font-mono text-xs opacity-70">{data.total.toLocaleString()}</span>}
+                {tab === key && (
+                  <span className="font-mono text-xs opacity-70">
+                    {data.total.toLocaleString()}
+                  </span>
+                )}
               </Link>
             ))}
           </div>
@@ -111,7 +141,9 @@ function Library() {
                 search={(prev) => ({ ...prev, lang: l || undefined, page: undefined })}
                 className={cn(
                   "shrink-0 rounded-full border px-3 py-1 font-mono text-xs transition-colors",
-                  (search.lang ?? "") === l ? "border-primary text-primary" : "text-muted-foreground hover:text-foreground",
+                  (search.lang ?? "") === l
+                    ? "border-primary text-primary"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {l || "all"}
@@ -125,9 +157,14 @@ function Library() {
             <div className="glass grid place-items-center rounded-3xl px-6 py-20 text-center">
               <p className="font-display text-4xl italic">Nothing here yet.</p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {search.q || search.lang ? "No matches — try another search." : "Uploads will show up here as soon as they arrive."}
+                {search.q || search.lang
+                  ? "No matches — try another search."
+                  : "Uploads will show up here as soon as they arrive."}
               </p>
-              <Link to="/" className="mt-6 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground glow">
+              <Link
+                to="/"
+                className="mt-6 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground glow"
+              >
                 Create one
               </Link>
             </div>
@@ -142,10 +179,18 @@ function Library() {
                 >
                   <div className="flex items-start justify-between gap-3 px-5 pt-5">
                     <div className="min-w-0">
-                      <h2 className="truncate font-semibold tracking-tight">{p.title || <span className="font-display text-lg font-normal italic text-muted-foreground">Untitled</span>}</h2>
+                      <h2 className="truncate font-semibold tracking-tight">
+                        {p.title || (
+                          <span className="font-display text-lg font-normal italic text-muted-foreground">
+                            Untitled
+                          </span>
+                        )}
+                      </h2>
                       <p className="mt-0.5 font-mono text-xs text-subtle">{p.id}</p>
                     </div>
-                    <span className="shrink-0 rounded-full border px-2 py-0.5 font-mono text-[11px] text-primary">{p.language ?? "text"}</span>
+                    <span className="shrink-0 rounded-full border px-2 py-0.5 font-mono text-[11px] text-primary">
+                      {p.language ?? "text"}
+                    </span>
                   </div>
                   <pre className="mx-5 mt-4 h-28 overflow-hidden rounded-xl border bg-background/70 px-3 py-2.5 font-mono text-[11.5px] leading-relaxed text-muted-foreground [mask-image:linear-gradient(to_bottom,black_60%,transparent)]">
                     {(p.preview ?? "").split("\n").slice(0, 8).join("\n")}
@@ -178,7 +223,11 @@ function Library() {
                   />
                   <div className="absolute inset-x-2 bottom-2 flex items-center justify-between rounded-xl bg-background/80 px-2.5 py-1.5 font-mono text-[10.5px] text-muted-foreground backdrop-blur-md">
                     <span className="uppercase text-primary">{img.ext}</span>
-                    <span>{img.width && img.height ? `${img.width}×${img.height}` : formatBytes(img.size_bytes)}</span>
+                    <span>
+                      {img.width && img.height
+                        ? `${img.width}×${img.height}`
+                        : formatBytes(img.size_bytes)}
+                    </span>
                   </div>
                 </Link>
               ))}
@@ -192,7 +241,10 @@ function Library() {
               to="/library"
               search={(prev) => ({ ...prev, page: page - 1 > 0 ? page - 1 : undefined })}
               disabled={page === 0}
-              className={cn("glass grid size-10 place-items-center rounded-full", page === 0 && "pointer-events-none opacity-30")}
+              className={cn(
+                "glass grid size-10 place-items-center rounded-full",
+                page === 0 && "pointer-events-none opacity-30",
+              )}
               aria-label="Previous page"
             >
               <ChevronLeft className="size-4" />
@@ -204,7 +256,10 @@ function Library() {
               to="/library"
               search={(prev) => ({ ...prev, page: page + 1 })}
               disabled={page + 1 >= pages}
-              className={cn("glass grid size-10 place-items-center rounded-full", page + 1 >= pages && "pointer-events-none opacity-30")}
+              className={cn(
+                "glass grid size-10 place-items-center rounded-full",
+                page + 1 >= pages && "pointer-events-none opacity-30",
+              )}
               aria-label="Next page"
             >
               <ChevronRight className="size-4" />
@@ -222,7 +277,10 @@ function LibraryError() {
     <PageShell>
       <section className="mx-auto max-w-3xl px-5 pt-28 text-center">
         <h1 className="text-4xl font-semibold tracking-tight">The library didn't load.</h1>
-        <button onClick={() => router.invalidate()} className="mt-6 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">
+        <button
+          onClick={() => router.invalidate()}
+          className="mt-6 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"
+        >
           Try again
         </button>
       </section>

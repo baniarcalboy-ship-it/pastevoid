@@ -209,26 +209,81 @@
 }
 
 @keyframes rise {
-  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
 }
 @keyframes pulse-dot {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 oklch(0.92 0.22 125 / 60%); }
-  50% { opacity: 0.7; box-shadow: 0 0 0 6px oklch(0.92 0.22 125 / 0%); }
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 oklch(0.92 0.22 125 / 60%);
+  }
+  50% {
+    opacity: 0.7;
+    box-shadow: 0 0 0 6px oklch(0.92 0.22 125 / 0%);
+  }
 }
 @keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 /* Syntax highlighting (highlight.js classes) */
-.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-selector-tag { color: var(--code-keyword); }
-.hljs-string, .hljs-regexp, .hljs-attr, .hljs-symbol { color: var(--code-string); }
-.hljs-number, .hljs-variable.constant_ { color: var(--code-number); }
-.hljs-comment, .hljs-quote, .hljs-meta { color: var(--code-comment); font-style: italic; }
-.hljs-title, .hljs-title.function_, .hljs-function { color: var(--code-fn); }
-.hljs-type, .hljs-class, .hljs-title.class_, .hljs-params { color: var(--code-type); }
-.hljs-tag, .hljs-name { color: var(--code-fn); }
-.hljs-attribute { color: var(--code-number); }
-.hljs-deletion { color: var(--destructive); }
-.hljs-addition { color: var(--code-string); }
+.hljs-keyword,
+.hljs-built_in,
+.hljs-literal,
+.hljs-selector-tag {
+  color: var(--code-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-attr,
+.hljs-symbol {
+  color: var(--code-string);
+}
+.hljs-number,
+.hljs-variable.constant_ {
+  color: var(--code-number);
+}
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-function {
+  color: var(--code-fn);
+}
+.hljs-type,
+.hljs-class,
+.hljs-title.class_,
+.hljs-params {
+  color: var(--code-type);
+}
+.hljs-tag,
+.hljs-name {
+  color: var(--code-fn);
+}
+.hljs-attribute {
+  color: var(--code-number);
+}
+.hljs-deletion {
+  color: var(--destructive);
+}
+.hljs-addition {
+  color: var(--code-string);
+}

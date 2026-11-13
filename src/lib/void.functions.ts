@@ -40,15 +40,32 @@ export const fetchLibrary = createServerFn({ method: "GET" })
   .inputValidator((input: { tab: "pastes" | "images"; page: number; q: string; lang: string }) => ({
     tab: input.tab === "images" ? ("images" as const) : ("pastes" as const),
     page: Math.max(0, Math.min(10_000, Math.floor(Number(input.page) || 0))),
-    q: String(input.q ?? "").slice(0, 100).trim(),
-    lang: String(input.lang ?? "").slice(0, 32).trim().toLowerCase(),
+    q: String(input.q ?? "")
+      .slice(0, 100)
+      .trim(),
+    lang: String(input.lang ?? "")
+      .slice(0, 32)
+      .trim()
+      .toLowerCase(),
   }))
   .handler(async ({ data }) => {
     const { listPastes, listImages } = await import("./void.server");
     if (data.tab === "images") {
       const r = await listImages(data.page, data.q);
-      return { tab: "images" as const, pastes: [], images: r.items, total: r.total, pageSize: r.pageSize };
+      return {
+        tab: "images" as const,
+        pastes: [],
+        images: r.items,
+        total: r.total,
+        pageSize: r.pageSize,
+      };
     }
     const r = await listPastes(data.page, data.q, data.lang);
-    return { tab: "pastes" as const, pastes: r.items, images: [], total: r.total, pageSize: r.pageSize };
+    return {
+      tab: "pastes" as const,
+      pastes: r.items,
+      images: [],
+      total: r.total,
+      pageSize: r.pageSize,
+    };
   });

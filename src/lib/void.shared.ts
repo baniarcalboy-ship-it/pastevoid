@@ -156,8 +156,14 @@ export function sniffImage(bytes: Uint8Array): ImageMime | null {
   )
     return "image/webp";
   if (
-    at(4) === 0x66 && at(5) === 0x74 && at(6) === 0x79 && at(7) === 0x70 &&
-    at(8) === 0x61 && at(9) === 0x76 && at(10) === 0x69 && (at(11) === 0x66 || at(11) === 0x73)
+    at(4) === 0x66 &&
+    at(5) === 0x74 &&
+    at(6) === 0x79 &&
+    at(7) === 0x70 &&
+    at(8) === 0x61 &&
+    at(9) === 0x76 &&
+    at(10) === 0x69 &&
+    (at(11) === 0x66 || at(11) === 0x73)
   )
     return "image/avif";
   if (at(0) === 0x42 && at(1) === 0x4d && bytes.length > 26) return "image/bmp";
@@ -229,7 +235,10 @@ export function parseImagePayload(body: unknown): ParsedImage {
   if (declared === "image/jpg") declared = "image/jpeg";
   if (declared === "image/x-ms-bmp" || declared === "image/x-bmp") declared = "image/bmp";
   if (!(declared in IMAGE_TYPES))
-    throw new ApiError(400, `unsupported image type "${declared}" (use png, jpeg, webp, gif, avif or bmp)`);
+    throw new ApiError(
+      400,
+      `unsupported image type "${declared}" (use png, jpeg, webp, gif, avif or bmp)`,
+    );
 
   payload = payload.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(payload)) throw new ApiError(400, "image is not valid base64");

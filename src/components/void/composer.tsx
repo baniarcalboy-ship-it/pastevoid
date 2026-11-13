@@ -1,10 +1,24 @@
 import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowUpRight, FileText, FolderOpen, ImageIcon, Loader2, Sparkles, UploadCloud, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  FileText,
+  FolderOpen,
+  ImageIcon,
+  Loader2,
+  Sparkles,
+  UploadCloud,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { languageFromFilename, LANGUAGE_OPTIONS } from "@/lib/highlight";
-import { formatBytes, MAX_IMAGE_BYTES, MAX_PASTE_CHARS, SUPPORTED_IMAGE_LABEL } from "@/lib/void.shared";
+import {
+  formatBytes,
+  MAX_IMAGE_BYTES,
+  MAX_PASTE_CHARS,
+  SUPPORTED_IMAGE_LABEL,
+} from "@/lib/void.shared";
 import { cn } from "@/lib/utils";
 
 type Mode = "text" | "image";
@@ -22,7 +36,8 @@ async function readAsDataUrl(blob: Blob): Promise<string> {
 
 /** Re-encode stills to WebP in the browser when that makes them smaller. GIFs keep their animation. */
 async function optimize(file: File): Promise<Blob> {
-  if (file.type === "image/gif" || file.type === "image/webp" || file.type === "image/avif") return file;
+  if (file.type === "image/gif" || file.type === "image/webp" || file.type === "image/avif")
+    return file;
   try {
     const bmp = await createImageBitmap(file);
     const canvas = document.createElement("canvas");
@@ -132,17 +147,17 @@ function TextComposer() {
           className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-subtle"
         />
         <div className="flex items-center gap-2">
-        <select
-          value={language}
-          onChange={(e) => setLanguage(e.target.value)}
-          className="w-fit rounded-full border bg-background/60 px-3 py-1 font-mono text-xs text-muted-foreground outline-none focus:border-primary"
-        >
-          {LANGUAGE_OPTIONS.map((l) => (
-            <option key={l} value={l}>
-              {l}
-            </option>
-          ))}
-        </select>
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+            className="w-fit rounded-full border bg-background/60 px-3 py-1 font-mono text-xs text-muted-foreground outline-none focus:border-primary"
+          >
+            {LANGUAGE_OPTIONS.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}

@@ -32,7 +32,10 @@ describe("image rules", () => {
     expect(parseImagePayload({ image: `data:image/png;base64,${PNG_B64}` }).ext).toBe("png");
   });
   it("accepts shape B: { imageBase64, mimeType }", () => {
-    expect(parseImagePayload({ imageBase64: `data:image/png;base64,${PNG_B64}`, mimeType: "image/png" }).mime).toBe("image/png");
+    expect(
+      parseImagePayload({ imageBase64: `data:image/png;base64,${PNG_B64}`, mimeType: "image/png" })
+        .mime,
+    ).toBe("image/png");
   });
   it("accepts raw base64 and a data URL without the data: prefix", () => {
     expect(parseImagePayload({ imageBase64: PNG_B64 }).ext).toBe("png");
@@ -43,7 +46,9 @@ describe("image rules", () => {
     expect([img.width, img.height]).toEqual([1, 1]);
   });
   it("rejects unsupported types with 400", () => {
-    expect(errStatus(() => parseImagePayload({ imageBase64: PNG_B64, mimeType: "image/tiff" }))).toBe(400);
+    expect(
+      errStatus(() => parseImagePayload({ imageBase64: PNG_B64, mimeType: "image/tiff" })),
+    ).toBe(400);
     expect(errStatus(() => parseImagePayload({ image: btoa("not an image at all") }))).toBe(400);
   });
   it("rejects images over 10 MB with 413", () => {
@@ -58,13 +63,19 @@ describe("extra formats", () => {
     bmp.set([0x42, 0x4d]);
     bmp.set([2, 0, 0, 0], 18);
     bmp.set([3, 0, 0, 0], 22);
-    const img = parseImagePayload({ imageBase64: btoa(String.fromCharCode(...bmp)), mimeType: "image/bmp" });
+    const img = parseImagePayload({
+      imageBase64: btoa(String.fromCharCode(...bmp)),
+      mimeType: "image/bmp",
+    });
     expect([img.ext, img.width, img.height]).toEqual(["bmp", 2, 3]);
   });
   it("accepts AVIF", () => {
     const avif = new Uint8Array(32);
     avif.set([0, 0, 0, 0x1c, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66]);
-    expect(parseImagePayload({ image: `data:image/avif;base64,${btoa(String.fromCharCode(...avif))}` }).ext).toBe("avif");
+    expect(
+      parseImagePayload({ image: `data:image/avif;base64,${btoa(String.fromCharCode(...avif))}` })
+        .ext,
+    ).toBe("avif");
   });
 });
 
