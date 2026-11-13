@@ -1,0 +1,226 @@
+// Pure, runtime-agnostic helpers shared by the API routes and tests.
+
+export const MAX_PASTE_CHARS = 2_000_000;
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const IMAGE_BUCKET = "void-images";
+
+export const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "*",
+  "Access-Control-Max-Age": "86400",
+};
+
+export const IMAGE_TYPES = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+} as const;
+export type ImageMime = keyof typeof IMAGE_TYPES;
+export type ImageExt = (typeof IMAGE_TYPES)[ImageMime];
+
+export const EXT_TO_MIME: Record<string, ImageMime> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS, ...extra },
+  });
+}
+
+export function preflight(): Response {
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
+}
+
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+/** URL-safe random alphanumeric ID using rejection sampling (no modulo bias). */
+export function newId(length = 10): string {
+  let out = "";
+  while (out.length < length) {
+    const bytes = crypto.getRandomValues(new Uint8Array(length * 2));
+    for (const b of bytes) {
+      if (b < 248 && out.length < length) out += ALPHABET[b % 62];
+    }
+  }
+  return out;
+}
+
+export const ID_RE = /^[A-Za-z0-9]{6,32}$/;
+
+export async function sha256Hex(data: string | Uint8Array): Promise<string> {
+  const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+  const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Public https origin of the incoming request (honours proxy headers). */
+export function publicOrigin(request: Request): string {
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || url.host;
+  const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+  return `${isLocal ? url.protocol.replace(":", "") : "https"}://${host}`;
+}
+
+export function clientIp(request: Request): string {
+  return (
+    request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown"
+  );
+}
+
+// ---------- Paste validation ----------
+
+export interface PasteInput {
+  content: string;
+  title: string | null;
+  language: string | null;
+}
+
+export function validatePaste(body: unknown): PasteInput {
+  if (!body || typeof body !== "object") throw new ApiError(400, "body must be a JSON object");
+  const b = body as Record<string, unknown>;
+  if (typeof b.content !== "string") throw new ApiError(400, "content is required and must be a string");
+  const content = b.content;
+  if (content.trim().length === 0) throw new ApiError(400, "content must not be empty");
+  if (content.length > MAX_PASTE_CHARS)
+    throw new ApiError(400, `content exceeds ${MAX_PASTE_CHARS} characters`);
+  if (content.includes("\u0000")) throw new ApiError(400, "content must not contain NUL characters");
+  const opt = (v: unknown, max: number) =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+  return { content, title: opt(b.title, 200), language: opt(b.language, 32)?.toLowerCase() ?? null };
+}
+
+// ---------- Image parsing ----------
+
+export interface ParsedImage {
+  bytes: Uint8Array;
+  mime: ImageMime;
+  ext: ImageExt;
+  width: number | null;
+  height: number | null;
+}
+
+const DATA_URL_RE = /^(?:data:)?([a-z]+\/[a-z0-9.+-]+)?(?:;[a-z0-9=-]+)*;base64,/i;
+
+function decodeBase64(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export function sniffImage(bytes: Uint8Array): ImageMime | null {
+  const b = bytes;
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.length >= 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return "image/gif";
+  if (
+    b.length >= 12 &&
+    b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+    b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
+  )
+    return "image/webp";
+  return null;
+}
+
+export function imageDimensions(b: Uint8Array, mime: ImageMime): { width: number; height: number } | null {
+  try {
+    const u16be = (o: number) => (b[o] << 8) | b[o + 1];
+    const u16le = (o: number) => b[o] | (b[o + 1] << 8);
+    const u32be = (o: number) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+    if (mime === "image/png") return { width: u32be(16), height: u32be(20) };
+    if (mime === "image/gif") return { width: u16le(6), height: u16le(8) };
+    if (mime === "image/jpeg") {
+      let o = 2;
+      while (o + 9 < b.length) {
+        if (b[o] !== 0xff) { o++; continue; }
+        const marker = b[o + 1];
+        if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
+          return { height: u16be(o + 5), width: u16be(o + 7) };
+        o += 2 + u16be(o + 2);
+      }
+      return null;
+    }
+    if (mime === "image/webp") {
+      const chunk = String.fromCharCode(b[12], b[13], b[14], b[15]);
+      if (chunk === "VP8 ") return { width: u16le(26) & 0x3fff, height: u16le(28) & 0x3fff };
+      if (chunk === "VP8L") {
+        const n = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24);
+        return { width: (n & 0x3fff) + 1, height: ((n >> 14) & 0x3fff) + 1 };
+      }
+      if (chunk === "VP8X")
+        return {
+          width: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)),
+          height: 1 + (b[27] | (b[28] << 8) | (b[29] << 16)),
+        };
+    }
+  } catch {
+    /* fall through */
+  }
+  return null;
+}
+
+/** Accepts { image } or { imageBase64, mimeType }, data URLs with/without "data:", or raw base64. */
+export function parseImagePayload(body: unknown): ParsedImage {
+  if (!body || typeof body !== "object") throw new ApiError(400, "body must be a JSON object");
+  const b = body as Record<string, unknown>;
+  const raw = typeof b.image === "string" ? b.image : typeof b.imageBase64 === "string" ? b.imageBase64 : null;
+  if (!raw || !raw.trim()) throw new ApiError(400, "image or imageBase64 is required");
+
+  let declared = typeof b.mimeType === "string" && b.mimeType.trim() ? b.mimeType.trim().toLowerCase() : null;
+  let payload = raw.trim();
+  const m = DATA_URL_RE.exec(payload);
+  if (m) {
+    if (m[1]) declared = m[1].toLowerCase();
+    payload = payload.slice(m[0].length);
+  }
+  declared ??= "image/png";
+  if (declared === "image/jpg") declared = "image/jpeg";
+  if (!(declared in IMAGE_TYPES))
+    throw new ApiError(400, `unsupported image type "${declared}" (use png, jpeg, webp or gif)`);
+
+  payload = payload.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(payload)) throw new ApiError(400, "image is not valid base64");
+  const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
+  const estimated = Math.floor((payload.length * 3) / 4) - padding;
+  if (estimated > MAX_IMAGE_BYTES) throw new ApiError(413, "image exceeds 10 MB");
+  while (payload.length % 4) payload += "=";
+
+  let bytes: Uint8Array;
+  try {
+    bytes = decodeBase64(payload);
+  } catch {
+    throw new ApiError(400, "image is not valid base64");
+  }
+  if (bytes.length === 0) throw new ApiError(400, "image is empty");
+  if (bytes.length > MAX_IMAGE_BYTES) throw new ApiError(413, "image exceeds 10 MB");
+
+  const actual = sniffImage(bytes);
+  if (!actual) throw new ApiError(400, "data is not a PNG, JPEG, WebP or GIF image");
+  const dims = imageDimensions(bytes, actual);
+  return { bytes, mime: actual, ext: IMAGE_TYPES[actual], width: dims?.width ?? null, height: dims?.height ?? null };
+}
+
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+}
