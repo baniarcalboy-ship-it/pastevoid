@@ -131,6 +131,7 @@ function TextComposer() {
           maxLength={200}
           className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-subtle"
         />
+        <div className="flex items-center gap-2">
         <select
           value={language}
           onChange={(e) => setLanguage(e.target.value)}
@@ -142,6 +143,15 @@ function TextComposer() {
             </option>
           ))}
         </select>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="flex items-center gap-1.5 rounded-full border bg-background/60 px-3 py-1 font-mono text-xs text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+          >
+            <FolderOpen className="size-3.5" /> Open file
+          </button>
+          <input ref={fileRef} type="file" hidden onChange={(e) => openFile(e.target.files?.[0])} />
+        </div>
       </div>
       <textarea
         onDragOver={(e) => e.preventDefault()}
