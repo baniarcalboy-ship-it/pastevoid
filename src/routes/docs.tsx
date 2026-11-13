@@ -133,7 +133,7 @@ const ENDPOINTS: Endpoint[] = [
 
 function Block({ label, code }: { label: string; code: string }) {
   return (
-    <div className="overflow-hidden rounded-2xl border bg-background/70">
+    <div className="min-w-0 overflow-hidden rounded-2xl border bg-background/70">
       <div className="flex items-center justify-between border-b px-4 py-2">
         <span className="eyebrow">{label}</span>
         <CopyButton value={code} variant="ghost" size="sm" label="" aria-label={`Copy ${label}`} />
@@ -169,7 +169,7 @@ function Docs() {
         </div>
       </section>
 
-      <section className="mx-auto mt-16 grid max-w-6xl gap-10 px-5 lg:grid-cols-[200px_1fr]">
+      <section className="mx-auto mt-16 grid max-w-6xl grid-cols-1 gap-10 px-5 lg:grid-cols-[200px_minmax(0,1fr)]">
         <nav className="hidden lg:block">
           <ul className="sticky top-28 space-y-1 font-mono text-sm">
             {ENDPOINTS.map((e) => (
@@ -188,12 +188,12 @@ function Docs() {
           </ul>
         </nav>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {ENDPOINTS.map((e, i) => (
             <article
               key={e.id}
               id={e.id}
-              className="glass-strong scroll-mt-28 rounded-3xl p-5 sm:p-8"
+              className="glass-strong min-w-0 scroll-mt-28 rounded-3xl p-5 sm:p-8"
             >
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-mono text-xs text-subtle">0{i + 1}</span>
@@ -217,10 +217,10 @@ function Docs() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-6 grid gap-3 md:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2">
                 {e.request && <Block label="Request" code={e.request} />}
                 <Block label="Response" code={e.response.replaceAll("https://HOST", origin)} />
-                <div className={e.request ? "md:col-span-2" : ""}>
+                <div className={e.request ? "min-w-0 md:col-span-2" : "min-w-0"}>
                   <Block label="curl" code={e.curl(origin)} />
                 </div>
               </div>

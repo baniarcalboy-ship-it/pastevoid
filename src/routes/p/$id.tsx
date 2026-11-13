@@ -65,7 +65,7 @@ function PastePage() {
 
         <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 animate-rise">
-            <p className="eyebrow">Paste · {paste.id}</p>
+            <p className="eyebrow">Paste · <span className="normal-case tracking-normal text-foreground">{paste.id}</span></p>
             <h1 className="mt-3 break-words text-4xl font-semibold leading-[1] tracking-[-0.035em] sm:text-5xl">
               {paste.title || (
                 <span className="font-display font-normal italic text-muted-foreground">
