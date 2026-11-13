@@ -1,0 +1,133 @@
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft, Download, FileCode2, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/void/copy-button";
+import { PageShell } from "@/components/void/site-chrome";
+import { highlight } from "@/lib/highlight";
+import { fetchPaste } from "@/lib/void.functions";
+import { formatBytes } from "@/lib/void.shared";
+
+const DISPLAY_LIMIT = 300_000;
+
+export const Route = createFileRoute("/p/$id")({
+  loader: ({ params }) => fetchPaste({ data: { id: params.id } }),
+  head: ({ loaderData }) => {
+    const title = loaderData?.title || `Paste ${loaderData?.id ?? ""}`;
+    const desc = loaderData ? `${formatBytes(loaderData.size_bytes)} ${loaderData.language ?? "text"} paste on PasteVoid.` : "Paste on PasteVoid.";
+    return {
+      meta: [
+        { title: `${title} — PasteVoid` },
+        { name: "description", content: desc },
+        { name: "robots", content: "noindex" },
+        { property: "og:title", content: `${title} — PasteVoid` },
+        { property: "og:description", content: desc },
+        { property: "og:type", content: "article" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
+  notFoundComponent: Missing,
+  component: PastePage,
+});
+
+function useOrigin() {
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  return origin;
+}
+
+function PastePage() {
+  const paste = Route.useLoaderData();
+  const origin = useOrigin();
+  const truncated = paste.content.length > DISPLAY_LIMIT;
+  const shown = truncated ? paste.content.slice(0, DISPLAY_LIMIT) : paste.content;
+  const { html, language } = useMemo(() => highlight(shown, paste.language), [shown, paste.language]);
+  const lines = useMemo(() => shown.split("\n").length, [shown]);
+  const rawPath = `/raw/${paste.id}`;
+  const rawUrl = `${origin}${rawPath}`;
+  const created = new Date(paste.created_at);
+
+  return (
+    <PageShell>
+      <section className="mx-auto max-w-6xl px-5 pt-12 sm:pt-16">
+        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> New paste
+        </Link>
+
+        <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 animate-rise">
+            <p className="eyebrow">Paste · {paste.id}</p>
+            <h1 className="mt-3 break-words text-4xl font-semibold leading-[1] tracking-[-0.035em] sm:text-5xl">
+              {paste.title || <span className="font-display font-normal italic text-muted-foreground">Untitled</span>}
+            </h1>
+            <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
+              {[language, `${lines.toLocaleString()} lines`, formatBytes(paste.size_bytes), created.toLocaleDateString(undefined, { dateStyle: "medium" })].map((t) => (
+                <span key={t} className="rounded-full border px-2.5 py-1 text-muted-foreground">{t}</span>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <CopyButton value={paste.content} label="Copy code" variant="lime" size="pill" />
+            <CopyButton value={rawUrl} label="Copy raw link" variant="glass" size="pill" />
+            <Button variant="glass" size="pill" asChild>
+              <a href={rawPath} target="_blank" rel="noreferrer"><FileCode2 /> Raw</a>
+            </Button>
+            <Button variant="glass" size="pill" asChild>
+              <a href={rawPath} download={`${paste.id}.txt`}><Download /> Download</a>
+            </Button>
+          </div>
+        </div>
+
+        <div className="glass-strong mt-8 overflow-hidden rounded-3xl">
+          <div className="flex items-center gap-2 border-b px-5 py-3">
+            <span className="size-2.5 rounded-full bg-muted" />
+            <span className="size-2.5 rounded-full bg-muted" />
+            <span className="size-2.5 rounded-full bg-primary" />
+            <span className="ml-3 truncate font-mono text-xs text-subtle">{rawUrl || rawPath}</span>
+          </div>
+          <div className="flex max-h-[75vh] overflow-auto">
+            <pre aria-hidden className="select-none border-r px-4 py-5 text-right font-mono text-[13px] leading-relaxed text-subtle">
+              {Array.from({ length: Math.min(lines, 20000) }, (_, i) => i + 1).join("\n")}
+            </pre>
+            <pre className="min-w-0 flex-1 px-5 py-5 font-mono text-[13px] leading-relaxed">
+              <code className="hljs" dangerouslySetInnerHTML={{ __html: html }} />
+            </pre>
+          </div>
+          {truncated && (
+            <div className="border-t px-5 py-3 text-sm text-muted-foreground">
+              Showing the first {DISPLAY_LIMIT.toLocaleString()} characters. <a href={rawPath} className="text-primary underline-offset-4 hover:underline">Open raw</a> for the full paste.
+            </div>
+          )}
+        </div>
+
+        <div className="glass mt-6 rounded-2xl p-5">
+          <p className="eyebrow">Run in Roblox</p>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm text-muted-foreground">
+              <span className="text-primary">loadstring</span>(game:HttpGet("{rawUrl || rawPath}"))()
+            </code>
+            <CopyButton value={`loadstring(game:HttpGet("${rawUrl}"))()`} label="Copy" variant="glass" size="sm" />
+          </div>
+        </div>
+      </section>
+    </PageShell>
+  );
+}
+
+function Missing() {
+  return (
+    <PageShell>
+      <section className="mx-auto max-w-3xl px-5 pt-28 text-center">
+        <p className="eyebrow">404</p>
+        <h1 className="mt-4 text-5xl font-semibold tracking-[-0.035em]">
+          Lost to the <span className="font-display font-normal italic text-primary">void.</span>
+        </h1>
+        <p className="mt-4 text-muted-foreground">This paste doesn't exist. Check the link and try again.</p>
+        <Button variant="lime" size="xl" className="mt-8" asChild>
+          <Link to="/"><Plus /> Create a paste</Link>
+        </Button>
+      </section>
+    </PageShell>
+  );
+}
