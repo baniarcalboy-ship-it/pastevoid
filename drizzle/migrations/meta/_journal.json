@@ -15,6 +15,13 @@
       "when": 1794585631827,
       "tag": "0001_library_preview",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794585648728,
+      "tag": "0002_void_uptime",
+      "breakpoints": true
     }
   ]
 }

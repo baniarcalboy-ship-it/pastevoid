@@ -122,6 +122,7 @@ export type Database = {
         Returns: boolean
       }
       void_stats: { Args: never; Returns: Json }
+      void_uptime: { Args: never; Returns: number }
     }
     Enums: {
       [_ in never]: never
