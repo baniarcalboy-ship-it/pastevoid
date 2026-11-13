@@ -57,6 +57,8 @@ export type Database = {
           created_at: string
           id: string
           language: string | null
+          line_count: number | null
+          preview: string | null
           size_bytes: number
           title: string | null
         }
@@ -66,6 +68,8 @@ export type Database = {
           created_at?: string
           id: string
           language?: string | null
+          line_count?: number | null
+          preview?: string | null
           size_bytes: number
           title?: string | null
         }
@@ -75,6 +79,8 @@ export type Database = {
           created_at?: string
           id?: string
           language?: string | null
+          line_count?: number | null
+          preview?: string | null
           size_bytes?: number
           title?: string | null
         }
