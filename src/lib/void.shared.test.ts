@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { ApiError, newId, parseImagePayload, validatePaste } from "./void.shared";
+
+// 1x1 transparent PNG
+const PNG_B64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+function errStatus(fn: () => unknown): number | null {
+  try {
+    fn();
+    return null;
+  } catch (e) {
+    return e instanceof ApiError ? e.status : -1;
+  }
+}
+
+describe("paste rules", () => {
+  it("rejects whitespace-only content with 400", () => {
+    expect(errStatus(() => validatePaste({ content: "  \n\t " }))).toBe(400);
+  });
+  it("rejects content over 2,000,000 chars with 400", () => {
+    expect(errStatus(() => validatePaste({ content: "a".repeat(2_000_001) }))).toBe(400);
+  });
+  it("accepts exactly 2,000,000 chars and keeps content untouched", () => {
+    const content = "a".repeat(1_999_999) + "\n";
+    expect(validatePaste({ content }).content).toBe(content);
+  });
+});
+
+describe("image rules", () => {
+  it("accepts shape A: { image: data URL }", () => {
+    expect(parseImagePayload({ image: `data:image/png;base64,${PNG_B64}` }).ext).toBe("png");
+  });
+  it("accepts shape B: { imageBase64, mimeType }", () => {
+    expect(parseImagePayload({ imageBase64: `data:image/png;base64,${PNG_B64}`, mimeType: "image/png" }).mime).toBe("image/png");
+  });
+  it("accepts raw base64 and a data URL without the data: prefix", () => {
+    expect(parseImagePayload({ imageBase64: PNG_B64 }).ext).toBe("png");
+    expect(parseImagePayload({ image: `image/png;base64,${PNG_B64}` }).ext).toBe("png");
+  });
+  it("reads PNG dimensions", () => {
+    const img = parseImagePayload({ image: PNG_B64 });
+    expect([img.width, img.height]).toEqual([1, 1]);
+  });
+  it("rejects unsupported types with 400", () => {
+    expect(errStatus(() => parseImagePayload({ imageBase64: PNG_B64, mimeType: "image/bmp" }))).toBe(400);
+    expect(errStatus(() => parseImagePayload({ image: btoa("not an image at all") }))).toBe(400);
+  });
+  it("rejects images over 10 MB with 413", () => {
+    const big = "A".repeat(Math.ceil(((10 * 1024 * 1024 + 10) * 4) / 3));
+    expect(errStatus(() => parseImagePayload({ image: big }))).toBe(413);
+  });
+});
+
+describe("ids", () => {
+  it("are 10 url-safe alphanumeric chars", () => {
+    for (let i = 0; i < 50; i++) expect(newId()).toMatch(/^[A-Za-z0-9]{10}$/);
+  });
+});
