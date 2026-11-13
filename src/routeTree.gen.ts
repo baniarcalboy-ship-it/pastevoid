@@ -10,33 +10,102 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiPasteRouteImport } from './routes/api/paste'
+import { Route as ApiUploadImageRouteImport } from './routes/api/upload-image'
+import { Route as ImgFileRouteImport } from './routes/img/$file'
+import { Route as RawIdRouteImport } from './routes/raw/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPasteRoute = ApiPasteRouteImport.update({
+  id: '/api/paste',
+  path: '/api/paste',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUploadImageRoute = ApiUploadImageRouteImport.update({
+  id: '/api/upload-image',
+  path: '/api/upload-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImgFileRoute = ImgFileRouteImport.update({
+  id: '/img/$file',
+  path: '/img/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RawIdRoute = RawIdRouteImport.update({
+  id: '/raw/$id',
+  path: '/raw/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/health': typeof ApiHealthRoute
+  '/api/paste': typeof ApiPasteRoute
+  '/api/upload-image': typeof ApiUploadImageRoute
+  '/img/$file': typeof ImgFileRoute
+  '/raw/$id': typeof RawIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/health': typeof ApiHealthRoute
+  '/api/paste': typeof ApiPasteRoute
+  '/api/upload-image': typeof ApiUploadImageRoute
+  '/img/$file': typeof ImgFileRoute
+  '/raw/$id': typeof RawIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/health': typeof ApiHealthRoute
+  '/api/paste': typeof ApiPasteRoute
+  '/api/upload-image': typeof ApiUploadImageRoute
+  '/img/$file': typeof ImgFileRoute
+  '/raw/$id': typeof RawIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/health'
+    | '/api/paste'
+    | '/api/upload-image'
+    | '/img/$file'
+    | '/raw/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/health'
+    | '/api/paste'
+    | '/api/upload-image'
+    | '/img/$file'
+    | '/raw/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/health'
+    | '/api/paste'
+    | '/api/upload-image'
+    | '/img/$file'
+    | '/raw/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiHealthRoute: typeof ApiHealthRoute
+  ApiPasteRoute: typeof ApiPasteRoute
+  ApiUploadImageRoute: typeof ApiUploadImageRoute
+  ImgFileRoute: typeof ImgFileRoute
+  RawIdRoute: typeof RawIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +117,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/paste': {
+      id: '/api/paste'
+      path: '/api/paste'
+      fullPath: '/api/paste'
+      preLoaderRoute: typeof ApiPasteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/upload-image': {
+      id: '/api/upload-image'
+      path: '/api/upload-image'
+      fullPath: '/api/upload-image'
+      preLoaderRoute: typeof ApiUploadImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/img/$file': {
+      id: '/img/$file'
+      path: '/img/$file'
+      fullPath: '/img/$file'
+      preLoaderRoute: typeof ImgFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/raw/$id': {
+      id: '/raw/$id'
+      path: '/raw/$id'
+      fullPath: '/raw/$id'
+      preLoaderRoute: typeof RawIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiHealthRoute: ApiHealthRoute,
+  ApiPasteRoute: ApiPasteRoute,
+  ApiUploadImageRoute: ApiUploadImageRoute,
+  ImgFileRoute: ImgFileRoute,
+  RawIdRoute: RawIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
