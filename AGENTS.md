@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## PasteVoid architecture
+- Public API endpoints live as TanStack server routes at their contract paths (`/api/paste`, `/api/upload-image`, `/api/health`, `/raw/$id`, `/img/$file`) — machine clients need exact URLs, so they are not under `/api/public/`; the site must stay publicly visible.
+- Validation/parsing is pure in `src/lib/void.shared.ts` (unit-tested); DB/storage access is in `src/lib/void.server.ts`, always loaded via dynamic `import()` inside handlers so the service-role client never reaches the browser.
+- Tables have RLS on with no anon/authenticated policies; only server code (service role) reads/writes. Images live in a private bucket and are proxied through `/img/*` so URLs stay on our host.
+- Pastes and images are deduplicated by SHA-256 to minimise storage; paste text column uses lz4 compression.
+- Rate limiting uses the `hit_rate_limit` SQL function (fails open) because edge workers are stateless.
