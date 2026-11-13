@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiPasteRouteImport } from './routes/api/paste'
 import { Route as ApiUploadImageRouteImport } from './routes/api/upload-image'
@@ -21,6 +22,11 @@ import { Route as RawIdRouteImport } from './routes/raw/$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -61,6 +67,7 @@ const RawIdRoute = RawIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/docs': typeof DocsRoute
   '/api/health': typeof ApiHealthRoute
   '/api/paste': typeof ApiPasteRoute
   '/api/upload-image': typeof ApiUploadImageRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/docs': typeof DocsRoute
   '/api/health': typeof ApiHealthRoute
   '/api/paste': typeof ApiPasteRoute
   '/api/upload-image': typeof ApiUploadImageRoute
@@ -82,6 +90,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/docs': typeof DocsRoute
   '/api/health': typeof ApiHealthRoute
   '/api/paste': typeof ApiPasteRoute
   '/api/upload-image': typeof ApiUploadImageRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/docs'
     | '/api/health'
     | '/api/paste'
     | '/api/upload-image'
@@ -104,6 +114,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/docs'
     | '/api/health'
     | '/api/paste'
     | '/api/upload-image'
@@ -114,6 +125,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/docs'
     | '/api/health'
     | '/api/paste'
     | '/api/upload-image'
@@ -125,6 +137,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DocsRoute: typeof DocsRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiPasteRoute: typeof ApiPasteRoute
   ApiUploadImageRoute: typeof ApiUploadImageRoute
@@ -141,6 +154,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -197,6 +217,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DocsRoute: DocsRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiPasteRoute: ApiPasteRoute,
   ApiUploadImageRoute: ApiUploadImageRoute,

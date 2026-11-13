@@ -96,7 +96,7 @@ export interface PasteInput {
 
 export function validatePaste(body: unknown): PasteInput {
   if (!body || typeof body !== "object") throw new ApiError(400, "body must be a JSON object");
-  const b = body as Record<string, unknown>;
+  const b = body as { content?: unknown; title?: unknown; language?: unknown };
   if (typeof b.content !== "string") throw new ApiError(400, "content is required and must be a string");
   const content = b.content;
   if (content.trim().length === 0) throw new ApiError(400, "content must not be empty");
@@ -128,60 +128,54 @@ function decodeBase64(b64: string): Uint8Array {
 }
 
 export function sniffImage(bytes: Uint8Array): ImageMime | null {
-  const b = bytes;
-  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
-  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
-  if (b.length >= 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return "image/gif";
+  const at = (i: number) => bytes[i] ?? -1;
+  if (at(0) === 0x89 && at(1) === 0x50 && at(2) === 0x4e && at(3) === 0x47) return "image/png";
+  if (at(0) === 0xff && at(1) === 0xd8 && at(2) === 0xff) return "image/jpeg";
+  if (at(0) === 0x47 && at(1) === 0x49 && at(2) === 0x46 && at(3) === 0x38) return "image/gif";
   if (
-    b.length >= 12 &&
-    b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
-    b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
+    at(0) === 0x52 && at(1) === 0x49 && at(2) === 0x46 && at(3) === 0x46 &&
+    at(8) === 0x57 && at(9) === 0x45 && at(10) === 0x42 && at(11) === 0x50
   )
     return "image/webp";
   return null;
 }
 
-export function imageDimensions(b: Uint8Array, mime: ImageMime): { width: number; height: number } | null {
-  try {
-    const u16be = (o: number) => (b[o] << 8) | b[o + 1];
-    const u16le = (o: number) => b[o] | (b[o + 1] << 8);
-    const u32be = (o: number) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
-    if (mime === "image/png") return { width: u32be(16), height: u32be(20) };
-    if (mime === "image/gif") return { width: u16le(6), height: u16le(8) };
-    if (mime === "image/jpeg") {
-      let o = 2;
-      while (o + 9 < b.length) {
-        if (b[o] !== 0xff) { o++; continue; }
-        const marker = b[o + 1];
-        if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
-          return { height: u16be(o + 5), width: u16be(o + 7) };
-        o += 2 + u16be(o + 2);
+export function imageDimensions(bytes: Uint8Array, mime: ImageMime): { width: number; height: number } | null {
+  const at = (i: number) => bytes[i] ?? 0;
+  const u16be = (o: number) => (at(o) << 8) | at(o + 1);
+  const u16le = (o: number) => at(o) | (at(o + 1) << 8);
+  const u24le = (o: number) => at(o) | (at(o + 1) << 8) | (at(o + 2) << 16);
+  const u32be = (o: number) => ((at(o) << 24) | (at(o + 1) << 16) | (at(o + 2) << 8) | at(o + 3)) >>> 0;
+  if (mime === "image/png") return { width: u32be(16), height: u32be(20) };
+  if (mime === "image/gif") return { width: u16le(6), height: u16le(8) };
+  if (mime === "image/jpeg") {
+    let o = 2;
+    while (o + 9 < bytes.length) {
+      if (at(o) !== 0xff) {
+        o++;
+        continue;
       }
-      return null;
+      const marker = at(o + 1);
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc)
+        return { height: u16be(o + 5), width: u16be(o + 7) };
+      o += 2 + u16be(o + 2);
     }
-    if (mime === "image/webp") {
-      const chunk = String.fromCharCode(b[12], b[13], b[14], b[15]);
-      if (chunk === "VP8 ") return { width: u16le(26) & 0x3fff, height: u16le(28) & 0x3fff };
-      if (chunk === "VP8L") {
-        const n = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24);
-        return { width: (n & 0x3fff) + 1, height: ((n >> 14) & 0x3fff) + 1 };
-      }
-      if (chunk === "VP8X")
-        return {
-          width: 1 + (b[24] | (b[25] << 8) | (b[26] << 16)),
-          height: 1 + (b[27] | (b[28] << 8) | (b[29] << 16)),
-        };
-    }
-  } catch {
-    /* fall through */
+    return null;
   }
+  const chunk = String.fromCharCode(at(12), at(13), at(14), at(15));
+  if (chunk === "VP8 ") return { width: u16le(26) & 0x3fff, height: u16le(28) & 0x3fff };
+  if (chunk === "VP8L") {
+    const n = (at(21) | (at(22) << 8) | (at(23) << 16) | (at(24) << 24)) >>> 0;
+    return { width: (n & 0x3fff) + 1, height: ((n >>> 14) & 0x3fff) + 1 };
+  }
+  if (chunk === "VP8X") return { width: 1 + u24le(24), height: 1 + u24le(27) };
   return null;
 }
 
 /** Accepts { image } or { imageBase64, mimeType }, data URLs with/without "data:", or raw base64. */
 export function parseImagePayload(body: unknown): ParsedImage {
   if (!body || typeof body !== "object") throw new ApiError(400, "body must be a JSON object");
-  const b = body as Record<string, unknown>;
+  const b = body as { image?: unknown; imageBase64?: unknown; mimeType?: unknown };
   const raw = typeof b.image === "string" ? b.image : typeof b.imageBase64 === "string" ? b.imageBase64 : null;
   if (!raw || !raw.trim()) throw new ApiError(400, "image or imageBase64 is required");
 
