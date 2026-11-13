@@ -18,8 +18,14 @@ export async function allowRequest(ip: string, bucket: string, max: number, wind
 }
 
 export async function createPaste(input: PasteInput): Promise<string> {
-  const hash = await sha256Hex(`${input.title ?? ""}\u0000${input.language ?? ""}\u0000${input.content}`);
-  const existing = await supabaseAdmin.from("pastes").select("id").eq("content_hash", hash).maybeSingle();
+  const hash = await sha256Hex(
+    `${input.title ?? ""}\u0000${input.language ?? ""}\u0000${input.content}`,
+  );
+  const existing = await supabaseAdmin
+    .from("pastes")
+    .select("id")
+    .eq("content_hash", hash)
+    .maybeSingle();
   if (existing.data) return existing.data.id;
 
   const size = new TextEncoder().encode(input.content).length;
@@ -35,7 +41,11 @@ export async function createPaste(input: PasteInput): Promise<string> {
     });
     if (!error) return id;
     if (error.code === "23505") {
-      const again = await supabaseAdmin.from("pastes").select("id").eq("content_hash", hash).maybeSingle();
+      const again = await supabaseAdmin
+        .from("pastes")
+        .select("id")
+        .eq("content_hash", hash)
+        .maybeSingle();
       if (again.data) return again.data.id;
       continue; // id collision, retry
     }
@@ -60,7 +70,11 @@ export async function getPaste(id: string) {
 
 export async function createImage(img: ParsedImage): Promise<{ id: string; ext: string }> {
   const hash = await sha256Hex(img.bytes);
-  const existing = await supabaseAdmin.from("images").select("id, ext").eq("content_hash", hash).maybeSingle();
+  const existing = await supabaseAdmin
+    .from("images")
+    .select("id, ext")
+    .eq("content_hash", hash)
+    .maybeSingle();
   if (existing.data) return existing.data;
 
   const id = newId(10);
@@ -85,7 +99,11 @@ export async function createImage(img: ParsedImage): Promise<{ id: string; ext: 
   if (error) {
     if (error.code === "23505") {
       await supabaseAdmin.storage.from(IMAGE_BUCKET).remove([path]);
-      const again = await supabaseAdmin.from("images").select("id, ext").eq("content_hash", hash).maybeSingle();
+      const again = await supabaseAdmin
+        .from("images")
+        .select("id, ext")
+        .eq("content_hash", hash)
+        .maybeSingle();
       if (again.data) return again.data;
     }
     throw new Error(error.message);

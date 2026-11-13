@@ -16,7 +16,24 @@ import sql from "highlight.js/lib/languages/sql";
 import yaml from "highlight.js/lib/languages/yaml";
 import markdown from "highlight.js/lib/languages/markdown";
 
-const langs = { lua, javascript, typescript, python, json, xml, css, bash, cpp, csharp, java, go, rust, sql, yaml, markdown };
+const langs = {
+  lua,
+  javascript,
+  typescript,
+  python,
+  json,
+  xml,
+  css,
+  bash,
+  cpp,
+  csharp,
+  java,
+  go,
+  rust,
+  sql,
+  yaml,
+  markdown,
+};
 for (const [name, def] of Object.entries(langs)) hljs.registerLanguage(name, def);
 hljs.registerAliases(["luau", "roblox"], { languageName: "lua" });
 hljs.registerAliases(["js", "node"], { languageName: "javascript" });
@@ -30,7 +47,23 @@ hljs.registerAliases(["md"], { languageName: "markdown" });
 hljs.registerAliases(["yml"], { languageName: "yaml" });
 
 export const LANGUAGE_OPTIONS = [
-  "plain", "lua", "javascript", "typescript", "python", "json", "html", "css", "bash", "cpp", "csharp", "java", "go", "rust", "sql", "yaml", "markdown",
+  "plain",
+  "lua",
+  "javascript",
+  "typescript",
+  "python",
+  "json",
+  "html",
+  "css",
+  "bash",
+  "cpp",
+  "csharp",
+  "java",
+  "go",
+  "rust",
+  "sql",
+  "yaml",
+  "markdown",
 ];
 
 const HIGHLIGHT_LIMIT = 200_000;
@@ -41,8 +74,12 @@ function escapeHtml(s: string) {
 }
 
 /** Returns escaped HTML. highlight.js escapes all user content it emits. */
-export function highlight(code: string, language: string | null): { html: string; language: string } {
-  if (code.length > HIGHLIGHT_LIMIT) return { html: escapeHtml(code), language: language ?? "plain" };
+export function highlight(
+  code: string,
+  language: string | null,
+): { html: string; language: string } {
+  if (code.length > HIGHLIGHT_LIMIT)
+    return { html: escapeHtml(code), language: language ?? "plain" };
   if (language && language !== "plain" && hljs.getLanguage(language)) {
     const r = hljs.highlight(code, { language, ignoreIllegals: true });
     return { html: r.value, language: hljs.getLanguage(language)?.name?.toLowerCase() ?? language };

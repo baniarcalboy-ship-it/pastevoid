@@ -97,15 +97,21 @@ export interface PasteInput {
 export function validatePaste(body: unknown): PasteInput {
   if (!body || typeof body !== "object") throw new ApiError(400, "body must be a JSON object");
   const b = body as { content?: unknown; title?: unknown; language?: unknown };
-  if (typeof b.content !== "string") throw new ApiError(400, "content is required and must be a string");
+  if (typeof b.content !== "string")
+    throw new ApiError(400, "content is required and must be a string");
   const content = b.content;
   if (content.trim().length === 0) throw new ApiError(400, "content must not be empty");
   if (content.length > MAX_PASTE_CHARS)
     throw new ApiError(400, `content exceeds ${MAX_PASTE_CHARS} characters`);
-  if (content.includes("\u0000")) throw new ApiError(400, "content must not contain NUL characters");
+  if (content.includes("\u0000"))
+    throw new ApiError(400, "content must not contain NUL characters");
   const opt = (v: unknown, max: number) =>
     typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
-  return { content, title: opt(b.title, 200), language: opt(b.language, 32)?.toLowerCase() ?? null };
+  return {
+    content,
+    title: opt(b.title, 200),
+    language: opt(b.language, 32)?.toLowerCase() ?? null,
+  };
 }
 
 // ---------- Image parsing ----------
@@ -133,19 +139,29 @@ export function sniffImage(bytes: Uint8Array): ImageMime | null {
   if (at(0) === 0xff && at(1) === 0xd8 && at(2) === 0xff) return "image/jpeg";
   if (at(0) === 0x47 && at(1) === 0x49 && at(2) === 0x46 && at(3) === 0x38) return "image/gif";
   if (
-    at(0) === 0x52 && at(1) === 0x49 && at(2) === 0x46 && at(3) === 0x46 &&
-    at(8) === 0x57 && at(9) === 0x45 && at(10) === 0x42 && at(11) === 0x50
+    at(0) === 0x52 &&
+    at(1) === 0x49 &&
+    at(2) === 0x46 &&
+    at(3) === 0x46 &&
+    at(8) === 0x57 &&
+    at(9) === 0x45 &&
+    at(10) === 0x42 &&
+    at(11) === 0x50
   )
     return "image/webp";
   return null;
 }
 
-export function imageDimensions(bytes: Uint8Array, mime: ImageMime): { width: number; height: number } | null {
+export function imageDimensions(
+  bytes: Uint8Array,
+  mime: ImageMime,
+): { width: number; height: number } | null {
   const at = (i: number) => bytes[i] ?? 0;
   const u16be = (o: number) => (at(o) << 8) | at(o + 1);
   const u16le = (o: number) => at(o) | (at(o + 1) << 8);
   const u24le = (o: number) => at(o) | (at(o + 1) << 8) | (at(o + 2) << 16);
-  const u32be = (o: number) => ((at(o) << 24) | (at(o + 1) << 16) | (at(o + 2) << 8) | at(o + 3)) >>> 0;
+  const u32be = (o: number) =>
+    ((at(o) << 24) | (at(o + 1) << 16) | (at(o + 2) << 8) | at(o + 3)) >>> 0;
   if (mime === "image/png") return { width: u32be(16), height: u32be(20) };
   if (mime === "image/gif") return { width: u16le(6), height: u16le(8) };
   if (mime === "image/jpeg") {
@@ -176,10 +192,16 @@ export function imageDimensions(bytes: Uint8Array, mime: ImageMime): { width: nu
 export function parseImagePayload(body: unknown): ParsedImage {
   if (!body || typeof body !== "object") throw new ApiError(400, "body must be a JSON object");
   const b = body as { image?: unknown; imageBase64?: unknown; mimeType?: unknown };
-  const raw = typeof b.image === "string" ? b.image : typeof b.imageBase64 === "string" ? b.imageBase64 : null;
+  const raw =
+    typeof b.image === "string"
+      ? b.image
+      : typeof b.imageBase64 === "string"
+        ? b.imageBase64
+        : null;
   if (!raw || !raw.trim()) throw new ApiError(400, "image or imageBase64 is required");
 
-  let declared = typeof b.mimeType === "string" && b.mimeType.trim() ? b.mimeType.trim().toLowerCase() : null;
+  let declared =
+    typeof b.mimeType === "string" && b.mimeType.trim() ? b.mimeType.trim().toLowerCase() : null;
   let payload = raw.trim();
   const m = DATA_URL_RE.exec(payload);
   if (m) {
@@ -210,7 +232,13 @@ export function parseImagePayload(body: unknown): ParsedImage {
   const actual = sniffImage(bytes);
   if (!actual) throw new ApiError(400, "data is not a PNG, JPEG, WebP or GIF image");
   const dims = imageDimensions(bytes, actual);
-  return { bytes, mime: actual, ext: IMAGE_TYPES[actual], width: dims?.width ?? null, height: dims?.height ?? null };
+  return {
+    bytes,
+    mime: actual,
+    ext: IMAGE_TYPES[actual],
+    width: dims?.width ?? null,
+    height: dims?.height ?? null,
+  };
 }
 
 export function formatBytes(n: number): string {

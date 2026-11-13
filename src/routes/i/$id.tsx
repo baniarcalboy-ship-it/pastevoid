@@ -47,7 +47,10 @@ function ImagePage() {
   return (
     <PageShell>
       <section className="mx-auto max-w-6xl px-5 pt-12 sm:pt-16">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-4" /> Upload another
         </Link>
 
@@ -88,12 +91,16 @@ function ImagePage() {
                     <span className="eyebrow">{e.label}</span>
                     <CopyButton value={e.value} variant="ghost" size="sm" />
                   </div>
-                  <code className="mt-1 block truncate font-mono text-xs text-muted-foreground">{e.value || path}</code>
+                  <code className="mt-1 block truncate font-mono text-xs text-muted-foreground">
+                    {e.value || path}
+                  </code>
                 </div>
               ))}
             </div>
             <Button variant="lime" size="xl" className="mt-6 w-full" asChild>
-              <a href={path} target="_blank" rel="noreferrer"><ExternalLink /> Open original</a>
+              <a href={path} target="_blank" rel="noreferrer">
+                <ExternalLink /> Open original
+              </a>
             </Button>
           </aside>
         </div>
@@ -110,9 +117,13 @@ function Missing() {
         <h1 className="mt-4 text-5xl font-semibold tracking-[-0.035em]">
           Lost to the <span className="font-display font-normal italic text-primary">void.</span>
         </h1>
-        <p className="mt-4 text-muted-foreground">This image doesn't exist. Check the link and try again.</p>
+        <p className="mt-4 text-muted-foreground">
+          This image doesn't exist. Check the link and try again.
+        </p>
         <Button variant="lime" size="xl" className="mt-8" asChild>
-          <Link to="/"><Plus /> Upload an image</Link>
+          <Link to="/">
+            <Plus /> Upload an image
+          </Link>
         </Button>
       </section>
     </PageShell>

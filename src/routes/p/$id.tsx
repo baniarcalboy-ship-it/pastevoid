@@ -14,7 +14,9 @@ export const Route = createFileRoute("/p/$id")({
   loader: ({ params }) => fetchPaste({ data: { id: params.id } }),
   head: ({ loaderData }) => {
     const title = loaderData?.title || `Paste ${loaderData?.id ?? ""}`;
-    const desc = loaderData ? `${formatBytes(loaderData.size_bytes)} ${loaderData.language ?? "text"} paste on PasteVoid.` : "Paste on PasteVoid.";
+    const desc = loaderData
+      ? `${formatBytes(loaderData.size_bytes)} ${loaderData.language ?? "text"} paste on PasteVoid.`
+      : "Paste on PasteVoid.";
     return {
       meta: [
         { title: `${title} — PasteVoid` },
@@ -42,7 +44,10 @@ function PastePage() {
   const origin = useOrigin();
   const truncated = paste.content.length > DISPLAY_LIMIT;
   const shown = truncated ? paste.content.slice(0, DISPLAY_LIMIT) : paste.content;
-  const { html, language } = useMemo(() => highlight(shown, paste.language), [shown, paste.language]);
+  const { html, language } = useMemo(
+    () => highlight(shown, paste.language),
+    [shown, paste.language],
+  );
   const lines = useMemo(() => shown.split("\n").length, [shown]);
   const rawPath = `/raw/${paste.id}`;
   const rawUrl = `${origin}${rawPath}`;
@@ -51,7 +56,10 @@ function PastePage() {
   return (
     <PageShell>
       <section className="mx-auto max-w-6xl px-5 pt-12 sm:pt-16">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-4" /> New paste
         </Link>
 
@@ -59,11 +67,22 @@ function PastePage() {
           <div className="min-w-0 animate-rise">
             <p className="eyebrow">Paste · {paste.id}</p>
             <h1 className="mt-3 break-words text-4xl font-semibold leading-[1] tracking-[-0.035em] sm:text-5xl">
-              {paste.title || <span className="font-display font-normal italic text-muted-foreground">Untitled</span>}
+              {paste.title || (
+                <span className="font-display font-normal italic text-muted-foreground">
+                  Untitled
+                </span>
+              )}
             </h1>
             <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
-              {[language, `${lines.toLocaleString()} lines`, formatBytes(paste.size_bytes), created.toLocaleDateString(undefined, { dateStyle: "medium" })].map((t) => (
-                <span key={t} className="rounded-full border px-2.5 py-1 text-muted-foreground">{t}</span>
+              {[
+                language,
+                `${lines.toLocaleString()} lines`,
+                formatBytes(paste.size_bytes),
+                created.toLocaleDateString(undefined, { dateStyle: "medium" }),
+              ].map((t) => (
+                <span key={t} className="rounded-full border px-2.5 py-1 text-muted-foreground">
+                  {t}
+                </span>
               ))}
             </div>
           </div>
@@ -71,10 +90,14 @@ function PastePage() {
             <CopyButton value={paste.content} label="Copy code" variant="lime" size="pill" />
             <CopyButton value={rawUrl} label="Copy raw link" variant="glass" size="pill" />
             <Button variant="glass" size="pill" asChild>
-              <a href={rawPath} target="_blank" rel="noreferrer"><FileCode2 /> Raw</a>
+              <a href={rawPath} target="_blank" rel="noreferrer">
+                <FileCode2 /> Raw
+              </a>
             </Button>
             <Button variant="glass" size="pill" asChild>
-              <a href={rawPath} download={`${paste.id}.txt`}><Download /> Download</a>
+              <a href={rawPath} download={`${paste.id}.txt`}>
+                <Download /> Download
+              </a>
             </Button>
           </div>
         </div>
@@ -87,7 +110,10 @@ function PastePage() {
             <span className="ml-3 truncate font-mono text-xs text-subtle">{rawUrl || rawPath}</span>
           </div>
           <div className="flex max-h-[75vh] overflow-auto">
-            <pre aria-hidden className="select-none border-r px-4 py-5 text-right font-mono text-[13px] leading-relaxed text-subtle">
+            <pre
+              aria-hidden
+              className="select-none border-r px-4 py-5 text-right font-mono text-[13px] leading-relaxed text-subtle"
+            >
               {Array.from({ length: Math.min(lines, 20000) }, (_, i) => i + 1).join("\n")}
             </pre>
             <pre className="min-w-0 flex-1 px-5 py-5 font-mono text-[13px] leading-relaxed">
@@ -96,7 +122,11 @@ function PastePage() {
           </div>
           {truncated && (
             <div className="border-t px-5 py-3 text-sm text-muted-foreground">
-              Showing the first {DISPLAY_LIMIT.toLocaleString()} characters. <a href={rawPath} className="text-primary underline-offset-4 hover:underline">Open raw</a> for the full paste.
+              Showing the first {DISPLAY_LIMIT.toLocaleString()} characters.{" "}
+              <a href={rawPath} className="text-primary underline-offset-4 hover:underline">
+                Open raw
+              </a>{" "}
+              for the full paste.
             </div>
           )}
         </div>
@@ -105,9 +135,15 @@ function PastePage() {
           <p className="eyebrow">Run in Roblox</p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
             <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-sm text-muted-foreground">
-              <span className="text-primary">loadstring</span>(game:HttpGet("{rawUrl || rawPath}"))()
+              <span className="text-primary">loadstring</span>(game:HttpGet("{rawUrl || rawPath}
+              "))()
             </code>
-            <CopyButton value={`loadstring(game:HttpGet("${rawUrl}"))()`} label="Copy" variant="glass" size="sm" />
+            <CopyButton
+              value={`loadstring(game:HttpGet("${rawUrl}"))()`}
+              label="Copy"
+              variant="glass"
+              size="sm"
+            />
           </div>
         </div>
       </section>
@@ -123,9 +159,13 @@ function Missing() {
         <h1 className="mt-4 text-5xl font-semibold tracking-[-0.035em]">
           Lost to the <span className="font-display font-normal italic text-primary">void.</span>
         </h1>
-        <p className="mt-4 text-muted-foreground">This paste doesn't exist. Check the link and try again.</p>
+        <p className="mt-4 text-muted-foreground">
+          This paste doesn't exist. Check the link and try again.
+        </p>
         <Button variant="lime" size="xl" className="mt-8" asChild>
-          <Link to="/"><Plus /> Create a paste</Link>
+          <Link to="/">
+            <Plus /> Create a paste
+          </Link>
         </Button>
       </section>
     </PageShell>

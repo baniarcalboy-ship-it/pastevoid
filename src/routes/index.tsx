@@ -1,5 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Infinity as InfinityIcon, Gamepad2, Layers, ShieldCheck, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  Infinity as InfinityIcon,
+  Gamepad2,
+  Layers,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 import glassArt from "@/assets/void-glass.webp";
 import { Composer } from "@/components/void/composer";
 import { PageShell } from "@/components/void/site-chrome";
@@ -9,9 +16,17 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "PasteVoid — Immutable paste & image hosting" },
-      { name: "description", content: "Drop text or images into the void. Raw URLs, CORS-open JSON API, Roblox-ready, kept forever." },
+      {
+        name: "description",
+        content:
+          "Drop text or images into the void. Raw URLs, CORS-open JSON API, Roblox-ready, kept forever.",
+      },
       { property: "og:title", content: "PasteVoid — Immutable paste & image hosting" },
-      { property: "og:description", content: "Drop text or images into the void. Raw URLs, CORS-open JSON API, Roblox-ready, kept forever." },
+      {
+        property: "og:description",
+        content:
+          "Drop text or images into the void. Raw URLs, CORS-open JSON API, Roblox-ready, kept forever.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -21,10 +36,26 @@ export const Route = createFileRoute("/")({
 });
 
 const FEATURES = [
-  { icon: InfinityIcon, title: "Kept forever", body: "Content is immutable and deduplicated, so identical uploads cost nothing extra. Built to still resolve years from now." },
-  { icon: Zap, title: "Machine-first", body: "Plain JSON, open CORS, no auth, no redirects. Raw text served byte-for-byte with immutable caching." },
-  { icon: Gamepad2, title: "Roblox-ready", body: "loadstring(game:HttpGet(rawUrl))() just works. Upload screenshots straight from HttpService." },
-  { icon: ShieldCheck, title: "Hardened", body: "Unguessable IDs, per-IP rate limits, escaped rendering, nosniff and sandboxed raw responses." },
+  {
+    icon: InfinityIcon,
+    title: "Kept forever",
+    body: "Content is immutable and deduplicated, so identical uploads cost nothing extra. Built to still resolve years from now.",
+  },
+  {
+    icon: Zap,
+    title: "Machine-first",
+    body: "Plain JSON, open CORS, no auth, no redirects. Raw text served byte-for-byte with immutable caching.",
+  },
+  {
+    icon: Gamepad2,
+    title: "Roblox-ready",
+    body: "loadstring(game:HttpGet(rawUrl))() just works. Upload screenshots straight from HttpService.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Hardened",
+    body: "Unguessable IDs, per-IP rate limits, escaped rendering, nosniff and sandboxed raw responses.",
+  },
 ];
 
 function Index() {
@@ -35,17 +66,21 @@ function Index() {
         <div className="grid items-start gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
           <div className="animate-rise">
             <p className="eyebrow flex items-center gap-2">
-              <span className="size-1.5 animate-pulse-dot rounded-full bg-primary" /> Vol. 01 — Paste &amp; image host
+              <span className="size-1.5 animate-pulse-dot rounded-full bg-primary" /> Vol. 01 —
+              Paste &amp; image host
             </p>
             <h1 className="mt-6 text-[3.4rem] font-semibold leading-[0.92] tracking-[-0.045em] sm:text-7xl lg:text-[5.6rem]">
               Paste it.
               <br />
-              <span className="font-display font-normal italic tracking-[-0.02em] text-lime-gradient">Host it.</span>
+              <span className="font-display font-normal italic tracking-[-0.02em] text-lime-gradient">
+                Host it.
+              </span>
               <br />
               Forget it.
             </h1>
             <p className="mt-7 max-w-md text-lg leading-relaxed text-muted-foreground">
-              A quiet, permanent home for code, logs and screenshots — with raw links your scripts, bots and game servers can fetch instantly.
+              A quiet, permanent home for code, logs and screenshots — with raw links your scripts,
+              bots and game servers can fetch instantly.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
@@ -84,7 +119,14 @@ function Index() {
         <div className="overflow-hidden">
           <div className="flex w-max animate-marquee gap-10 font-mono text-sm text-subtle">
             {Array.from({ length: 2 }).flatMap((_, k) =>
-              ["POST /api/paste", "GET /raw/:id", "GET /p/:id", "POST /api/upload-image", "GET /img/:file", "GET /api/health"].map((e) => (
+              [
+                "POST /api/paste",
+                "GET /raw/:id",
+                "GET /p/:id",
+                "POST /api/upload-image",
+                "GET /img/:file",
+                "GET /api/health",
+              ].map((e) => (
                 <span key={`${k}-${e}`} className="flex items-center gap-10">
                   {e}
                   <span className="text-primary">✦</span>
@@ -100,7 +142,8 @@ function Index() {
           <div>
             <p className="eyebrow">02 — Principles</p>
             <h2 className="mt-4 text-4xl font-semibold leading-[1] tracking-[-0.035em] sm:text-5xl">
-              Small surface. <span className="font-display font-normal italic text-primary">Long memory.</span>
+              Small surface.{" "}
+              <span className="font-display font-normal italic text-primary">Long memory.</span>
             </h2>
           </div>
           <div className="grid gap-px overflow-hidden rounded-3xl border bg-border sm:grid-cols-2">
@@ -129,10 +172,14 @@ function Index() {
               <pre className="mt-5 overflow-x-auto font-mono text-sm leading-relaxed text-muted-foreground">
                 <span className="text-subtle">-- Luau</span>
                 {"\n"}
-                <span className="text-primary">loadstring</span>(game:HttpGet(<span className="text-foreground">"…/raw/ab12Cd34Ef"</span>))()
+                <span className="text-primary">loadstring</span>(game:HttpGet(
+                <span className="text-foreground">"…/raw/ab12Cd34Ef"</span>))()
               </pre>
             </div>
-            <Link to="/docs" className="inline-flex h-12 w-fit items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground glow">
+            <Link
+              to="/docs"
+              className="inline-flex h-12 w-fit items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground glow"
+            >
               Explore the API <ArrowRight className="size-4" />
             </Link>
           </div>

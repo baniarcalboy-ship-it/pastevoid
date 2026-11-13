@@ -7,9 +7,17 @@ export const Route = createFileRoute("/docs")({
   head: () => ({
     meta: [
       { title: "API reference — PasteVoid" },
-      { name: "description", content: "PasteVoid HTTP API: create pastes, fetch raw text, upload images. JSON, CORS-open, no auth." },
+      {
+        name: "description",
+        content:
+          "PasteVoid HTTP API: create pastes, fetch raw text, upload images. JSON, CORS-open, no auth.",
+      },
       { property: "og:title", content: "API reference — PasteVoid" },
-      { property: "og:description", content: "PasteVoid HTTP API: create pastes, fetch raw text, upload images. JSON, CORS-open, no auth." },
+      {
+        property: "og:description",
+        content:
+          "PasteVoid HTTP API: create pastes, fetch raw text, upload images. JSON, CORS-open, no auth.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -37,7 +45,7 @@ const ENDPOINTS: Endpoint[] = [
     notes: [
       "content is required: 1 – 2,000,000 characters, not whitespace-only.",
       "title and language are optional.",
-      "Errors return HTTP 400 with { \"error\": \"…\" }. Limit: 30 uploads / minute / IP.",
+      'Errors return HTTP 400 with { "error": "…" }. Limit: 30 uploads / minute / IP.',
     ],
     request: `{
   "content": "print('hello, void')",
@@ -63,7 +71,7 @@ const ENDPOINTS: Endpoint[] = [
     notes: [
       "Content-Type: text/plain; charset=utf-8 — no HTML, no redirects.",
       "Cache-Control: public, max-age=31536000, immutable · X-Content-Type-Options: nosniff.",
-      "Unknown IDs return 404 { \"error\": \"not found\" }.",
+      'Unknown IDs return 404 { "error": "not found" }.',
     ],
     response: `print('hello, void')`,
     curl: (o) => `curl ${o}/raw/ab12Cd34Ef`,
@@ -105,7 +113,10 @@ const ENDPOINTS: Endpoint[] = [
     method: "GET",
     path: "/img/:id.:ext",
     summary: "The hosted image, served directly with its image content type.",
-    notes: ["Public, CORS *, immutable caching — fetchable by AI vision models.", "Human page: /i/:id"],
+    notes: [
+      "Public, CORS *, immutable caching — fetchable by AI vision models.",
+      "Human page: /i/:id",
+    ],
     response: `<binary image/png>`,
     curl: (o) => `curl -o out.png ${o}/img/ab12Cd34Ef.png`,
   },
@@ -127,7 +138,9 @@ function Block({ label, code }: { label: string; code: string }) {
         <span className="eyebrow">{label}</span>
         <CopyButton value={code} variant="ghost" size="sm" label="" aria-label={`Copy ${label}`} />
       </div>
-      <pre className="overflow-x-auto px-4 py-3 font-mono text-[12.5px] leading-relaxed text-muted-foreground">{code}</pre>
+      <pre className="overflow-x-auto px-4 py-3 font-mono text-[12.5px] leading-relaxed text-muted-foreground">
+        {code}
+      </pre>
     </div>
   );
 }
@@ -141,10 +154,13 @@ function Docs() {
       <section className="mx-auto max-w-6xl px-5 pt-16 sm:pt-24">
         <p className="eyebrow">03 — Reference</p>
         <h1 className="mt-5 max-w-3xl text-5xl font-semibold leading-[0.95] tracking-[-0.045em] sm:text-7xl">
-          The <span className="font-display font-normal italic text-lime-gradient">API</span>, in full.
+          The <span className="font-display font-normal italic text-lime-gradient">API</span>, in
+          full.
         </h1>
         <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-          Plain JSON over HTTPS. Every response carries <code className="font-mono text-foreground">Access-Control-Allow-Origin: *</code>. No keys, no cookies, no redirects.
+          Plain JSON over HTTPS. Every response carries{" "}
+          <code className="font-mono text-foreground">Access-Control-Allow-Origin: *</code>. No
+          keys, no cookies, no redirects.
         </p>
         <div className="glass mt-8 inline-flex max-w-full items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5">
           <span className="eyebrow">Base</span>
@@ -158,8 +174,13 @@ function Docs() {
           <ul className="sticky top-28 space-y-1 font-mono text-sm">
             {ENDPOINTS.map((e) => (
               <li key={e.id}>
-                <a href={`#${e.id}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <span className={e.method === "POST" ? "text-primary" : "text-subtle"}>{e.method}</span>
+                <a
+                  href={`#${e.id}`}
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                >
+                  <span className={e.method === "POST" ? "text-primary" : "text-subtle"}>
+                    {e.method}
+                  </span>
                   <span className="truncate">{e.path}</span>
                 </a>
               </li>
@@ -169,7 +190,11 @@ function Docs() {
 
         <div className="space-y-6">
           {ENDPOINTS.map((e, i) => (
-            <article key={e.id} id={e.id} className="glass-strong scroll-mt-28 rounded-3xl p-5 sm:p-8">
+            <article
+              key={e.id}
+              id={e.id}
+              className="glass-strong scroll-mt-28 rounded-3xl p-5 sm:p-8"
+            >
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-mono text-xs text-subtle">0{i + 1}</span>
                 <span

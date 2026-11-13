@@ -14,7 +14,8 @@ export function Logo() {
 }
 
 export function SiteHeader() {
-  const link = "rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground";
+  const link =
+    "rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground";
   const active = { className: `${link} bg-accent text-foreground` };
   return (
     <header className="sticky top-0 z-50 px-4 pt-4">
@@ -42,14 +43,20 @@ export function SiteFooter() {
     <footer className="mx-auto mt-32 max-w-6xl px-6 pb-10">
       <div className="flex flex-col gap-6 border-t pt-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-display text-4xl italic leading-none text-foreground sm:text-5xl">Into the void.</p>
+          <p className="font-display text-4xl italic leading-none text-foreground sm:text-5xl">
+            Into the void.
+          </p>
           <p className="mt-3 max-w-sm text-sm text-muted-foreground">
             Immutable pastes and images for humans, bots and game servers. No accounts. No expiry.
           </p>
         </div>
         <div className="flex gap-6 font-mono text-xs text-subtle">
-          <Link to="/docs" className="hover:text-foreground">/docs</Link>
-          <a href="/api/health" className="hover:text-foreground">/api/health</a>
+          <Link to="/docs" className="hover:text-foreground">
+            /docs
+          </Link>
+          <a href="/api/health" className="hover:text-foreground">
+            /api/health
+          </a>
           <span>© {new Date().getFullYear()}</span>
         </div>
       </div>

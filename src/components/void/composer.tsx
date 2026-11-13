@@ -52,7 +52,9 @@ export function Composer() {
               onClick={() => setMode(key)}
               className={cn(
                 "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-all",
-                mode === key ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                mode === key
+                  ? "bg-primary font-medium text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon className="size-3.5" />
@@ -75,13 +77,20 @@ function TextComposer() {
   const [busy, setBusy] = useState(false);
 
   async function submit() {
-    if (!content.trim()) return toast.error("Write something first.");
+    if (!content.trim()) {
+      toast.error("Write something first.");
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/paste", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content, title: title || undefined, language: language === "plain" ? undefined : language }),
+        body: JSON.stringify({
+          content,
+          title: title || undefined,
+          language: language === "plain" ? undefined : language,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Upload failed");
@@ -108,7 +117,9 @@ function TextComposer() {
           className="w-fit rounded-full border bg-background/60 px-3 py-1 font-mono text-xs text-muted-foreground outline-none focus:border-primary"
         >
           {LANGUAGE_OPTIONS.map((l) => (
-            <option key={l} value={l}>{l}</option>
+            <option key={l} value={l}>
+              {l}
+            </option>
           ))}
         </select>
       </div>
@@ -147,9 +158,14 @@ function ImageComposer() {
 
   const pick = useCallback((f: File | undefined | null) => {
     if (!f) return;
-    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(f.type))
-      return toast.error("PNG, JPEG, WebP or GIF only.");
-    if (f.size > MAX_IMAGE_BYTES) return toast.error("Images must be 10 MB or less.");
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(f.type)) {
+      toast.error("PNG, JPEG, WebP or GIF only.");
+      return;
+    }
+    if (f.size > MAX_IMAGE_BYTES) {
+      toast.error("Images must be 10 MB or less.");
+      return;
+    }
     setFile(f);
     setPreview((old) => {
       if (old) URL.revokeObjectURL(old);
@@ -170,7 +186,8 @@ function ImageComposer() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Upload failed");
-      if (blob.size < file.size) toast.success(`Optimized ${formatBytes(file.size)} → ${formatBytes(blob.size)}`);
+      if (blob.size < file.size)
+        toast.success(`Optimized ${formatBytes(file.size)} → ${formatBytes(blob.size)}`);
       navigate({ to: "/i/$id", params: { id: data.id } });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
@@ -199,7 +216,11 @@ function ImageComposer() {
       >
         {preview ? (
           <>
-            <img src={preview} alt="Selected upload preview" className="max-h-full max-w-full object-contain" />
+            <img
+              src={preview}
+              alt="Selected upload preview"
+              className="max-h-full max-w-full object-contain"
+            />
             <button
               type="button"
               onClick={() => {
@@ -213,19 +234,36 @@ function ImageComposer() {
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => inputRef.current?.click()} className="flex flex-col items-center gap-3 p-6 text-center">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="flex flex-col items-center gap-3 p-6 text-center"
+          >
             <span className="grid size-12 place-items-center rounded-2xl bg-accent text-primary">
               <UploadCloud className="size-5" />
             </span>
             <span className="text-sm font-medium">Drop, paste or browse</span>
-            <span className="font-mono text-xs text-subtle">PNG · JPEG · WebP · GIF — up to 10 MB</span>
+            <span className="font-mono text-xs text-subtle">
+              PNG · JPEG · WebP · GIF — up to 10 MB
+            </span>
           </button>
         )}
-        <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          hidden
+          onChange={(e) => pick(e.target.files?.[0])}
+        />
       </div>
       <div className="flex items-center justify-between gap-3 border-t px-4 py-3 sm:px-5">
         <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-          <input type="checkbox" checked={optimizeOn} onChange={(e) => setOptimizeOn(e.target.checked)} className="accent-primary" />
+          <input
+            type="checkbox"
+            checked={optimizeOn}
+            onChange={(e) => setOptimizeOn(e.target.checked)}
+            className="accent-primary"
+          />
           <Sparkles className="size-3.5 text-primary" />
           Smart compress
           {file && <span className="font-mono text-subtle">· {formatBytes(file.size)}</span>}
