@@ -1,13 +1,29 @@
 import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowUpRight, FileText, ImageIcon, Loader2, Sparkles, UploadCloud, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  FileText,
+  FolderOpen,
+  ImageIcon,
+  Loader2,
+  Sparkles,
+  UploadCloud,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { LANGUAGE_OPTIONS } from "@/lib/highlight";
-import { formatBytes, MAX_IMAGE_BYTES, MAX_PASTE_CHARS } from "@/lib/void.shared";
+import { languageFromFilename, LANGUAGE_OPTIONS } from "@/lib/highlight";
+import {
+  formatBytes,
+  MAX_IMAGE_BYTES,
+  MAX_PASTE_CHARS,
+  SUPPORTED_IMAGE_LABEL,
+} from "@/lib/void.shared";
 import { cn } from "@/lib/utils";
 
 type Mode = "text" | "image";
+
+const ACCEPTED = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "image/bmp"];
 
 async function readAsDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -20,7 +36,8 @@ async function readAsDataUrl(blob: Blob): Promise<string> {
 
 /** Re-encode stills to WebP in the browser when that makes them smaller. GIFs keep their animation. */
 async function optimize(file: File): Promise<Blob> {
-  if (file.type === "image/gif" || file.type === "image/webp") return file;
+  if (file.type === "image/gif" || file.type === "image/webp" || file.type === "image/avif")
+    return file;
   try {
     const bmp = await createImageBitmap(file);
     const canvas = document.createElement("canvas");
@@ -75,6 +92,24 @@ function TextComposer() {
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState("lua");
   const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function openFile(f: File | undefined) {
+    if (!f) return;
+    if (f.size > MAX_PASTE_CHARS * 4) {
+      toast.error("That file is too big for a paste.");
+      return;
+    }
+    const text = await f.text();
+    if (text.length > MAX_PASTE_CHARS) {
+      toast.error("That file is over 2,000,000 characters.");
+      return;
+    }
+    setContent(text);
+    if (!title) setTitle(f.name);
+    const lang = languageFromFilename(f.name);
+    if (lang) setLanguage(lang);
+  }
 
   async function submit() {
     if (!content.trim()) {
@@ -111,19 +146,36 @@ function TextComposer() {
           maxLength={200}
           className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-subtle"
         />
-        <select
-          value={language}
-          onChange={(e) => setLanguage(e.target.value)}
-          className="w-fit rounded-full border bg-background/60 px-3 py-1 font-mono text-xs text-muted-foreground outline-none focus:border-primary"
-        >
-          {LANGUAGE_OPTIONS.map((l) => (
-            <option key={l} value={l}>
-              {l}
-            </option>
-          ))}
-        </select>
+        <div className="flex items-center gap-2">
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+            className="w-fit rounded-full border bg-background/60 px-3 py-1 font-mono text-xs text-muted-foreground outline-none focus:border-primary"
+          >
+            {LANGUAGE_OPTIONS.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="flex items-center gap-1.5 rounded-full border bg-background/60 px-3 py-1 font-mono text-xs text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+          >
+            <FolderOpen className="size-3.5" /> Open file
+          </button>
+          <input ref={fileRef} type="file" hidden onChange={(e) => openFile(e.target.files?.[0])} />
+        </div>
       </div>
       <textarea
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          if (e.dataTransfer.files[0]) {
+            e.preventDefault();
+            openFile(e.dataTransfer.files[0]);
+          }
+        }}
         value={content}
         onChange={(e) => setContent(e.target.value)}
         onKeyDown={(e) => {
@@ -158,8 +210,8 @@ function ImageComposer() {
 
   const pick = useCallback((f: File | undefined | null) => {
     if (!f) return;
-    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(f.type)) {
-      toast.error("PNG, JPEG, WebP or GIF only.");
+    if (!ACCEPTED.includes(f.type)) {
+      toast.error(`${SUPPORTED_IMAGE_LABEL} only.`);
       return;
     }
     if (f.size > MAX_IMAGE_BYTES) {
@@ -244,14 +296,14 @@ function ImageComposer() {
             </span>
             <span className="text-sm font-medium">Drop, paste or browse</span>
             <span className="font-mono text-xs text-subtle">
-              PNG · JPEG · WebP · GIF — up to 10 MB
+              PNG · JPEG · WebP · GIF · AVIF · BMP — up to 10 MB
             </span>
           </button>
         )}
         <input
           ref={inputRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
+          accept={ACCEPTED.join(",")}
           hidden
           onChange={(e) => pick(e.target.files?.[0])}
         />

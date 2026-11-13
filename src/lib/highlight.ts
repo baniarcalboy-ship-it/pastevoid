@@ -15,6 +15,17 @@ import rust from "highlight.js/lib/languages/rust";
 import sql from "highlight.js/lib/languages/sql";
 import yaml from "highlight.js/lib/languages/yaml";
 import markdown from "highlight.js/lib/languages/markdown";
+import php from "highlight.js/lib/languages/php";
+import ruby from "highlight.js/lib/languages/ruby";
+import kotlin from "highlight.js/lib/languages/kotlin";
+import swift from "highlight.js/lib/languages/swift";
+import ini from "highlight.js/lib/languages/ini";
+import diff from "highlight.js/lib/languages/diff";
+import dockerfile from "highlight.js/lib/languages/dockerfile";
+import powershell from "highlight.js/lib/languages/powershell";
+import scss from "highlight.js/lib/languages/scss";
+import graphql from "highlight.js/lib/languages/graphql";
+import dart from "highlight.js/lib/languages/dart";
 
 const langs = {
   lua,
@@ -45,26 +56,102 @@ hljs.registerAliases(["cs", "c#"], { languageName: "csharp" });
 hljs.registerAliases(["c", "c++"], { languageName: "cpp" });
 hljs.registerAliases(["md"], { languageName: "markdown" });
 hljs.registerAliases(["yml"], { languageName: "yaml" });
+hljs.registerAliases(["toml"], { languageName: "ini" });
+hljs.registerAliases(["rb"], { languageName: "ruby" });
+hljs.registerAliases(["kt"], { languageName: "kotlin" });
+hljs.registerAliases(["ps1", "ps"], { languageName: "powershell" });
+hljs.registerAliases(["docker"], { languageName: "dockerfile" });
+hljs.registerAliases(["patch"], { languageName: "diff" });
+hljs.registerAliases(["jsx"], { languageName: "javascript" });
+hljs.registerAliases(["tsx"], { languageName: "typescript" });
 
 export const LANGUAGE_OPTIONS = [
   "plain",
   "lua",
+  "luau",
   "javascript",
   "typescript",
   "python",
   "json",
   "html",
   "css",
+  "scss",
   "bash",
+  "powershell",
   "cpp",
   "csharp",
   "java",
+  "kotlin",
+  "swift",
+  "dart",
   "go",
   "rust",
+  "php",
+  "ruby",
   "sql",
+  "graphql",
   "yaml",
+  "toml",
+  "ini",
   "markdown",
+  "diff",
+  "dockerfile",
 ];
+
+/** Guess a language from a file name, for files opened into the editor. */
+export function languageFromFilename(name: string): string | null {
+  const lower = name.toLowerCase();
+  if (lower === "dockerfile") return "dockerfile";
+  const ext = lower.split(".").pop() ?? "";
+  const map: Record<string, string> = {
+    lua: "lua",
+    luau: "luau",
+    js: "javascript",
+    mjs: "javascript",
+    cjs: "javascript",
+    jsx: "javascript",
+    ts: "typescript",
+    tsx: "typescript",
+    py: "python",
+    json: "json",
+    html: "html",
+    htm: "html",
+    xml: "html",
+    svg: "html",
+    css: "css",
+    scss: "scss",
+    sh: "bash",
+    bash: "bash",
+    ps1: "powershell",
+    c: "cpp",
+    h: "cpp",
+    cpp: "cpp",
+    hpp: "cpp",
+    cs: "csharp",
+    java: "java",
+    kt: "kotlin",
+    swift: "swift",
+    dart: "dart",
+    go: "go",
+    rs: "rust",
+    php: "php",
+    rb: "ruby",
+    sql: "sql",
+    graphql: "graphql",
+    gql: "graphql",
+    yml: "yaml",
+    yaml: "yaml",
+    toml: "toml",
+    ini: "ini",
+    cfg: "ini",
+    md: "markdown",
+    diff: "diff",
+    patch: "diff",
+    txt: "plain",
+    log: "plain",
+  };
+  return map[ext] ?? null;
+}
 
 const HIGHLIGHT_LIMIT = 200_000;
 const AUTO_LIMIT = 40_000;

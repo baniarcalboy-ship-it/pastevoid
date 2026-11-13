@@ -34,4 +34,6 @@ use the editor.
 - Validation/parsing is pure in `src/lib/void.shared.ts` (unit-tested); DB/storage access is in `src/lib/void.server.ts`, always loaded via dynamic `import()` inside handlers so the service-role client never reaches the browser.
 - Tables have RLS on with no anon/authenticated policies; only server code (service role) reads/writes. Images live in a private bucket and are proxied through `/img/*` so URLs stay on our host.
 - Pastes and images are deduplicated by SHA-256 to minimise storage; paste text column uses lz4 compression.
-- Rate limiting uses the `hit_rate_limit` SQL function (fails open) because edge workers are stateless.
+- Rate limiting uses the `hit_rate_limit` SQL function (fails open), with separate buckets per upload type, because edge workers are stateless.
+- `/api/health` uptime comes from the database process start time (`void_uptime`), since edge isolates are short-lived.
+- Library listings read the stored `preview`/`line_count` columns, never full paste content, so list queries stay small.

@@ -89,16 +89,23 @@ function Index() {
               >
                 Read the API <ArrowRight className="size-4" />
               </Link>
-              <dl className="flex gap-6 pl-2 font-mono text-xs text-subtle">
+              <Link
+                to="/library"
+                className="flex gap-6 rounded-xl px-2 py-1 font-mono text-xs text-subtle transition-colors hover:bg-accent"
+              >
                 <div>
                   <dt>pastes</dt>
-                  <dd className="text-base text-foreground">{stats.pastes.toLocaleString()}</dd>
+                  <span className="block text-base text-foreground">
+                    {stats.pastes.toLocaleString()}
+                  </span>
                 </div>
                 <div>
                   <dt>images</dt>
-                  <dd className="text-base text-foreground">{stats.images.toLocaleString()}</dd>
+                  <span className="block text-base text-foreground">
+                    {stats.images.toLocaleString()}
+                  </span>
                 </div>
-              </dl>
+              </Link>
             </div>
           </div>
 

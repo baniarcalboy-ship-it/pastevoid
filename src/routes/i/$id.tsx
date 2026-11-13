@@ -67,7 +67,9 @@ function ImagePage() {
           </div>
 
           <aside className="animate-rise">
-            <p className="eyebrow">Image · <span className="normal-case tracking-normal text-foreground">{img.id}</span></p>
+            <p className="eyebrow">
+              Image · <span className="normal-case tracking-normal text-foreground">{img.id}</span>
+            </p>
             <h1 className="mt-3 text-4xl font-semibold leading-[1] tracking-[-0.035em]">
               Hosted <span className="font-display font-normal italic text-primary">forever.</span>
             </h1>

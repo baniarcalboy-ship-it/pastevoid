@@ -15,8 +15,8 @@ export const Route = createFileRoute("/api/upload-image")({
       POST: async ({ request }) => {
         try {
           const { allowRequest, createImage } = await import("@/lib/void.server");
-          if (!(await allowRequest(clientIp(request), "upload", 30)))
-            return json({ error: "rate limited: max 30 uploads per minute" }, 429, {
+          if (!(await allowRequest(clientIp(request), "image", 30)))
+            return json({ error: "rate limited: max 30 image uploads per minute" }, 429, {
               "Retry-After": "60",
             });
 

@@ -89,11 +89,11 @@ const ENDPOINTS: Endpoint[] = [
     id: "upload",
     method: "POST",
     path: "/api/upload-image",
-    summary: "Upload a PNG, JPEG, WebP or GIF up to 10 MB.",
+    summary: "Upload a PNG, JPEG, WebP, GIF, AVIF or BMP up to 10 MB.",
     notes: [
       "Send { image } or { imageBase64, mimeType }.",
       "Accepts data URLs with or without the data: prefix, or raw base64 (mimeType defaults to image/png).",
-      "Unsupported types → 400. Over 10 MB → 413. Limit: 30 uploads / minute / IP.",
+      "Unsupported types → 400. Over 10 MB → 413. Limit: 30 image uploads / minute / IP.",
     ],
     request: `{ "image": "data:image/png;base64,iVBORw0KGgo…" }
 // or
@@ -125,8 +125,11 @@ const ENDPOINTS: Endpoint[] = [
     method: "GET",
     path: "/api/health",
     summary: "Uptime probe.",
-    notes: ["Never cached."],
-    response: `{ "ok": true, "uptime": 1234 }`,
+    notes: [
+      "uptime is seconds since the database process started.",
+      "Returns 503 with ok: false if storage is unreachable. Never cached.",
+    ],
+    response: `{ "ok": true, "uptime": 1234, "db": true }`,
     curl: (o) => `curl ${o}/api/health`,
   },
 ];

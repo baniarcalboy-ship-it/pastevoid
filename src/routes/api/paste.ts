@@ -15,8 +15,8 @@ export const Route = createFileRoute("/api/paste")({
       POST: async ({ request }) => {
         try {
           const { allowRequest, createPaste } = await import("@/lib/void.server");
-          if (!(await allowRequest(clientIp(request), "upload", 30)))
-            return json({ error: "rate limited: max 30 uploads per minute" }, 429, {
+          if (!(await allowRequest(clientIp(request), "paste", 30)))
+            return json({ error: "rate limited: max 30 paste uploads per minute" }, 429, {
               "Retry-After": "60",
             });
 

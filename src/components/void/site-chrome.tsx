@@ -25,6 +25,9 @@ export function SiteHeader() {
           <Link to="/" className={link} activeProps={active} activeOptions={{ exact: true }}>
             New
           </Link>
+          <Link to="/library" className={link} activeProps={active}>
+            Library
+          </Link>
           <Link to="/docs" className={link} activeProps={active}>
             API
           </Link>
@@ -51,6 +54,9 @@ export function SiteFooter() {
           </p>
         </div>
         <div className="flex gap-6 font-mono text-xs text-subtle">
+          <Link to="/library" className="hover:text-foreground">
+            /library
+          </Link>
           <Link to="/docs" className="hover:text-foreground">
             /docs
           </Link>
