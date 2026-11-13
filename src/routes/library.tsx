@@ -6,7 +6,12 @@ import { fetchLibrary } from "@/lib/void.functions";
 import { formatBytes } from "@/lib/void.shared";
 import { cn } from "@/lib/utils";
 
-type LibrarySearch = { tab?: "pastes" | "images"; q?: string; page?: number; lang?: string };
+type LibrarySearch = {
+  tab?: "pastes" | "images" | undefined;
+  q?: string | undefined;
+  page?: number | undefined;
+  lang?: string | undefined;
+};
 
 const LANG_CHIPS = [
   "",
@@ -25,10 +30,10 @@ const LANG_CHIPS = [
 
 export const Route = createFileRoute("/library")({
   validateSearch: (s: Record<string, unknown>): LibrarySearch => ({
-    tab: s.tab === "images" ? "images" : undefined,
-    q: typeof s.q === "string" && s.q.trim() ? s.q.slice(0, 100) : undefined,
-    page: Number(s.page) > 0 ? Math.floor(Number(s.page)) : undefined,
-    lang: typeof s.lang === "string" && s.lang ? s.lang.slice(0, 32) : undefined,
+    tab: s["tab"] === "images" ? "images" : undefined,
+    q: typeof s["q"] === "string" && s["q"].trim() ? s["q"].slice(0, 100) : undefined,
+    page: Number(s["page"]) > 0 ? Math.floor(Number(s["page"])) : undefined,
+    lang: typeof s["lang"] === "string" && s["lang"] ? s["lang"].slice(0, 32) : undefined,
   }),
   loaderDeps: ({ search }) => ({
     tab: search.tab ?? "pastes",

@@ -66,24 +66,27 @@ hljs.registerAliases(["jsx"], { languageName: "javascript" });
 hljs.registerAliases(["tsx"], { languageName: "typescript" });
 
 export const LANGUAGE_OPTIONS = [
-  "plain",
-  "lua",
-  "javascript",
-  "typescript",
-  "python",
-  "json",
-  "html",
-  "css",
-  "bash",
-  "cpp",
-  "csharp",
-  "java",
-  "go",
-  "rust",
-  "sql",
-  "yaml",
-  "markdown",
+  "plain", "lua", "luau", "javascript", "typescript", "python", "json", "html", "css", "scss", "bash", "powershell",
+  "cpp", "csharp", "java", "kotlin", "swift", "dart", "go", "rust", "php", "ruby", "sql", "graphql", "yaml", "toml",
+  "ini", "markdown", "diff", "dockerfile",
 ];
+
+/** Guess a language from a file name, for files opened into the editor. */
+export function languageFromFilename(name: string): string | null {
+  const lower = name.toLowerCase();
+  if (lower === "dockerfile") return "dockerfile";
+  const ext = lower.split(".").pop() ?? "";
+  const map: Record<string, string> = {
+    lua: "lua", luau: "luau", js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript",
+    ts: "typescript", tsx: "typescript", py: "python", json: "json", html: "html", htm: "html", xml: "html",
+    svg: "html", css: "css", scss: "scss", sh: "bash", bash: "bash", ps1: "powershell", c: "cpp", h: "cpp",
+    cpp: "cpp", hpp: "cpp", cs: "csharp", java: "java", kt: "kotlin", swift: "swift", dart: "dart", go: "go",
+    rs: "rust", php: "php", rb: "ruby", sql: "sql", graphql: "graphql", gql: "graphql", yml: "yaml",
+    yaml: "yaml", toml: "toml", ini: "ini", cfg: "ini", md: "markdown", diff: "diff", patch: "diff",
+    txt: "plain", log: "plain",
+  };
+  return map[ext] ?? null;
+}
 
 const HIGHLIGHT_LIMIT = 200_000;
 const AUTO_LIMIT = 40_000;
