@@ -14,13 +14,108 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      images: {
+        Row: {
+          content_hash: string
+          created_at: string
+          ext: string
+          height: number | null
+          id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          width: number | null
+        }
+        Insert: {
+          content_hash: string
+          created_at?: string
+          ext: string
+          height?: number | null
+          id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          width?: number | null
+        }
+        Update: {
+          content_hash?: string
+          created_at?: string
+          ext?: string
+          height?: number | null
+          id?: string
+          mime_type?: string
+          size_bytes?: number
+          storage_path?: string
+          width?: number | null
+        }
+        Relationships: []
+      }
+      pastes: {
+        Row: {
+          content: string
+          content_hash: string
+          created_at: string
+          id: string
+          language: string | null
+          size_bytes: number
+          title: string | null
+        }
+        Insert: {
+          content: string
+          content_hash: string
+          created_at?: string
+          id: string
+          language?: string | null
+          size_bytes: number
+          title?: string | null
+        }
+        Update: {
+          content?: string
+          content_hash?: string
+          created_at?: string
+          id?: string
+          language?: string | null
+          size_bytes?: number
+          title?: string | null
+        }
+        Relationships: []
+      }
+      rate_limits: {
+        Row: {
+          bucket: string
+          hits: number
+          ip: string
+          window_start: string
+        }
+        Insert: {
+          bucket: string
+          hits?: number
+          ip: string
+          window_start: string
+        }
+        Update: {
+          bucket?: string
+          hits?: number
+          ip?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      hit_rate_limit: {
+        Args: {
+          _bucket: string
+          _ip: string
+          _max: number
+          _window_seconds: number
+        }
+        Returns: boolean
+      }
+      void_stats: { Args: never; Returns: Json }
     }
     Enums: {
       [_ in never]: never
