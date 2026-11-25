@@ -27,11 +27,11 @@ export const Route = createFileRoute("/api/paste")({
             throw new ApiError(400, "body must be valid JSON");
           }
           const input = validatePaste(body);
-          const id = await createPaste(input);
+          const { id, editKey } = await createPaste(input);
           const origin = publicOrigin(request);
           const page = `${origin}/p/${id}`;
           return json(
-            { id, rawUrl: `${origin}/raw/${id}`, url: page, pasteUrl: page, link: page },
+            { id, editKey, rawUrl: `${origin}/raw/${id}`, url: page, pasteUrl: page, link: page },
             201,
           );
         } catch (e) {

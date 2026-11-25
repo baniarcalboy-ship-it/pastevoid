@@ -129,6 +129,8 @@ function TextComposer() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Upload failed");
+      if (typeof data.editKey === "string")
+        sessionStorage.setItem(`void-edit:${data.id}`, data.editKey);
       navigate({ to: "/p/$id", params: { id: data.id } });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");

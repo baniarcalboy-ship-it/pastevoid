@@ -15,13 +15,13 @@ import { fetchStats } from "@/lib/void.functions";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "PasteVoid — Immutable paste & image hosting" },
+      { title: "PasteVoid — Paste, alias & image hosting" },
       {
         name: "description",
         content:
           "Drop text or images into the void. Raw URLs, CORS-open JSON API, Roblox-ready, kept forever.",
       },
-      { property: "og:title", content: "PasteVoid — Immutable paste & image hosting" },
+      { property: "og:title", content: "PasteVoid — Paste, alias & image hosting" },
       {
         property: "og:description",
         content:
@@ -39,12 +39,12 @@ const FEATURES = [
   {
     icon: InfinityIcon,
     title: "Kept forever",
-    body: "Content is immutable and deduplicated, so identical uploads cost nothing extra. Built to still resolve years from now.",
+    body: "Every edit keeps a permanent, compressed version. Identical images are deduplicated, so repeated bytes cost nothing extra.",
   },
   {
     icon: Zap,
     title: "Machine-first",
-    body: "Plain JSON, open CORS, no auth, no redirects. Raw text served byte-for-byte with immutable caching.",
+    body: "Plain JSON, open CORS, no accounts, no redirects. Latest raw text refreshes within a minute; versions stay immutable.",
   },
   {
     icon: Gamepad2,

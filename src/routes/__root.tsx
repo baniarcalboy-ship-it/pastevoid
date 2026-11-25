@@ -83,12 +83,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "PasteVoid — Paste & image hosting" },
-      { name: "description", content: "Immutable pastes and images with a machine-friendly API." },
+      {
+        name: "description",
+        content: "Versioned pastes, stable aliases and images with a machine-friendly API.",
+      },
       { name: "theme-color", content: "#0b0c0a" },
       { property: "og:title", content: "PasteVoid — Paste & image hosting" },
       {
         property: "og:description",
-        content: "Immutable pastes and images with a machine-friendly API.",
+        content: "Versioned pastes, stable aliases and images with a machine-friendly API.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

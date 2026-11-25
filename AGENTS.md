@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,13 +28,16 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## PasteVoid architecture
-- Public API endpoints live as TanStack server routes at their contract paths (`/api/paste`, `/api/upload-image`, `/api/health`, `/raw/$id`, `/img/$file`) — machine clients need exact URLs, so they are not under `/api/public/`; the site must stay publicly visible.
+
+- Public API endpoints live as TanStack server routes at their contract paths (`/api/paste`, `/api/alias`, `/api/pack`, `/api/upload-image`, `/api/health`, `/raw/$id`, `/r/$name`, `/pack/$id/*`, `/img/$file`) — machine clients need exact URLs, so they are not under `/api/public/`; the site must stay publicly visible.
 - Validation/parsing is pure in `src/lib/void.shared.ts` (unit-tested); DB/storage access is in `src/lib/void.server.ts`, always loaded via dynamic `import()` inside handlers so the service-role client never reaches the browser.
 - Tables have RLS on with no anon/authenticated policies; only server code (service role) reads/writes. Images live in a private bucket and are proxied through `/img/*` so URLs stay on our host.
-- Pastes and images are deduplicated by SHA-256 to minimise storage; paste text column uses lz4 compression.
-- Rate limiting uses the `hit_rate_limit` SQL function (fails open), with separate buckets per upload type, because edge workers are stateless.
+- Images are deduplicated by SHA-256 and shared by packs to minimise storage; current paste text and every version use lz4 compression. Pastes have separate identities even when content matches so public content cannot be used to claim edit rights.
+- Paste and pack edit secrets are returned once and stored only as SHA-256 hashes. Paste updates and pack updates use security-definer RPCs for atomic key checks and version increments; keep those functions service-role-only.
+- Rate limiting uses the `hit_rate_limit` SQL function (fails open), with separate buckets per write type, because edge workers are stateless; reads are unlimited. Latest paste/alias/pack responses cache for 60 seconds, while numbered paste versions are immutable.
 - `/api/health` uptime comes from the database process start time (`void_uptime`), since edge isolates are short-lived.
 - Library listings read the stored `preview`/`line_count` columns, never full paste content, so list queries stay small.

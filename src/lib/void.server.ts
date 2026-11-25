@@ -1,6 +1,14 @@
 // Server-only data access for PasteVoid. Import dynamically from route handlers.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { IMAGE_BUCKET, newId, sha256Hex, type ParsedImage, type PasteInput } from "./void.shared";
+import {
+  IMAGE_BUCKET,
+  newEditKey,
+  newId,
+  sha256Hex,
+  type PackImageInput,
+  type ParsedImage,
+  type PasteInput,
+} from "./void.shared";
 
 /** Returns true when the caller is within the limit. Fails open if the limiter is unreachable. */
 export async function allowRequest(ip: string, bucket: string, max: number, windowSeconds = 60) {
@@ -17,43 +25,46 @@ export async function allowRequest(ip: string, bucket: string, max: number, wind
   return data !== false;
 }
 
-export async function createPaste(input: PasteInput): Promise<string> {
-  const hash = await sha256Hex(
-    `${input.title ?? ""}\u0000${input.language ?? ""}\u0000${input.content}`,
-  );
-  const existing = await supabaseAdmin
-    .from("pastes")
-    .select("id")
-    .eq("content_hash", hash)
-    .maybeSingle();
-  if (existing.data) return existing.data.id;
-
+export async function createPaste(input: PasteInput): Promise<{ id: string; editKey: string }> {
+  const contentHash = await sha256Hex(input.content);
+  const editKey = newEditKey();
+  const editKeyHash = await sha256Hex(editKey);
   const size = new TextEncoder().encode(input.content).length;
+
   for (let attempt = 0; attempt < 3; attempt++) {
     const id = newId(10);
-    const { error } = await supabaseAdmin.from("pastes").insert({
-      id,
-      content: input.content,
-      title: input.title,
-      language: input.language,
-      content_hash: hash,
-      size_bytes: size,
-      preview: input.content.slice(0, 400),
-      line_count: input.content.split("\n").length,
+    const { error } = await supabaseAdmin.rpc("create_paste", {
+      _id: id,
+      _content: input.content,
+      _title: input.title ?? "",
+      _language: input.language ?? "",
+      _content_hash: contentHash,
+      _edit_key_hash: editKeyHash,
+      _size_bytes: size,
+      _preview: input.content.slice(0, 400),
+      _line_count: input.content.split("\n").length,
     });
-    if (!error) return id;
-    if (error.code === "23505") {
-      const again = await supabaseAdmin
-        .from("pastes")
-        .select("id")
-        .eq("content_hash", hash)
-        .maybeSingle();
-      if (again.data) return again.data.id;
-      continue; // id collision, retry
-    }
+    if (!error) return { id, editKey };
+    if (error.code === "23505") continue; // id collision, retry
     throw new Error(error.message);
   }
   throw new Error("could not allocate id");
+}
+
+/** -1 = missing, 0 = forbidden, positive = new version. */
+export async function updatePaste(id: string, content: string, editKey: string): Promise<number> {
+  const [contentHash, editKeyHash] = await Promise.all([sha256Hex(content), sha256Hex(editKey)]);
+  const { data, error } = await supabaseAdmin.rpc("update_paste", {
+    _id: id,
+    _content: content,
+    _content_hash: contentHash,
+    _edit_key_hash: editKeyHash,
+    _size_bytes: new TextEncoder().encode(content).length,
+    _preview: content.slice(0, 400),
+    _line_count: content.split("\n").length,
+  });
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 export async function getPasteContent(id: string): Promise<string | null> {
@@ -61,10 +72,37 @@ export async function getPasteContent(id: string): Promise<string | null> {
   return data?.content ?? null;
 }
 
+export async function getPasteVersionContent(id: string, version: number): Promise<string | null> {
+  const { data } = await supabaseAdmin
+    .from("paste_versions")
+    .select("content")
+    .eq("paste_id", id)
+    .eq("version", version)
+    .maybeSingle();
+  return data?.content ?? null;
+}
+
+export async function listPasteVersions(id: string) {
+  const paste = await supabaseAdmin.from("pastes").select("id").eq("id", id).maybeSingle();
+  if (paste.error) throw new Error(paste.error.message);
+  if (!paste.data) return null;
+  const { data, error } = await supabaseAdmin
+    .from("paste_versions")
+    .select("version, size_bytes, created_at")
+    .eq("paste_id", id)
+    .order("version", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((v) => ({
+    version: v.version,
+    createdAt: v.created_at,
+    size: v.size_bytes,
+  }));
+}
+
 export async function getPaste(id: string) {
   const { data } = await supabaseAdmin
     .from("pastes")
-    .select("id, title, language, content, size_bytes, created_at")
+    .select("id, title, language, content, size_bytes, created_at, version")
     .eq("id", id)
     .maybeSingle();
   return data;
@@ -138,6 +176,200 @@ export async function getDbUptime(): Promise<number | null> {
   const { data, error } = await supabaseAdmin.rpc("void_uptime");
   return error || typeof data !== "number" ? null : data;
 }
+
+// ---------- Named aliases ----------
+
+export type AliasWriteResult = "ok" | "not-found" | "forbidden" | "target-not-found" | "conflict";
+
+export async function createAlias(
+  name: string,
+  target: string,
+  editKey: string,
+): Promise<AliasWriteResult> {
+  const editKeyHash = await sha256Hex(editKey);
+  const { data: paste, error: pasteError } = await supabaseAdmin
+    .from("pastes")
+    .select("id, edit_key_hash")
+    .eq("id", target)
+    .maybeSingle();
+  if (pasteError) throw new Error(pasteError.message);
+  if (!paste) return "target-not-found";
+  if (!paste.edit_key_hash || paste.edit_key_hash !== editKeyHash) return "forbidden";
+
+  const { error } = await supabaseAdmin
+    .from("aliases")
+    .insert({ name, target, edit_key_hash: editKeyHash });
+  if (error?.code === "23505") return "conflict";
+  if (error) throw new Error(error.message);
+  return "ok";
+}
+
+export async function updateAlias(
+  name: string,
+  target: string,
+  editKey: string,
+): Promise<AliasWriteResult> {
+  const editKeyHash = await sha256Hex(editKey);
+  const { data: alias, error: aliasError } = await supabaseAdmin
+    .from("aliases")
+    .select("edit_key_hash")
+    .eq("name", name)
+    .maybeSingle();
+  if (aliasError) throw new Error(aliasError.message);
+  if (!alias) return "not-found";
+  if (alias.edit_key_hash !== editKeyHash) return "forbidden";
+
+  const { data: paste, error: pasteError } = await supabaseAdmin
+    .from("pastes")
+    .select("id")
+    .eq("id", target)
+    .maybeSingle();
+  if (pasteError) throw new Error(pasteError.message);
+  if (!paste) return "target-not-found";
+
+  const { error } = await supabaseAdmin
+    .from("aliases")
+    .update({ target, updated_at: new Date().toISOString() })
+    .eq("name", name);
+  if (error) throw new Error(error.message);
+  return "ok";
+}
+
+export async function getAliasContent(name: string): Promise<string | null> {
+  const { data, error } = await supabaseAdmin
+    .from("aliases")
+    .select("target")
+    .eq("name", name)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  return getPasteContent(data.target);
+}
+
+// ---------- Image packs ----------
+
+async function storePackImages(images: PackImageInput[]) {
+  const items: { file: string; image_id: string }[] = [];
+  // Sequential uploads avoid opening dozens of storage requests in one edge invocation.
+  for (const image of images) {
+    const stored = await createImage(image);
+    items.push({ file: image.file, image_id: stored.id });
+  }
+  return items;
+}
+
+export async function createPack(
+  name: string,
+  images: PackImageInput[],
+): Promise<{ id: string; editKey: string }> {
+  const editKey = newEditKey();
+  const editKeyHash = await sha256Hex(editKey);
+  const items = await storePackImages(images);
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const id = newId(10);
+    const { error } = await supabaseAdmin.rpc("create_pack", {
+      _id: id,
+      _name: name,
+      _edit_key_hash: editKeyHash,
+      _items: items,
+    });
+    if (!error) return { id, editKey };
+    if (error.code === "23505") continue;
+    throw new Error(error.message);
+  }
+  throw new Error("could not allocate pack id");
+}
+
+/** -1 = missing, 0 = forbidden, positive = new version. */
+export async function updatePack(
+  id: string,
+  images: PackImageInput[],
+  editKey: string,
+): Promise<number> {
+  const editKeyHash = await sha256Hex(editKey);
+  const { data: pack, error: packError } = await supabaseAdmin
+    .from("packs")
+    .select("edit_key_hash")
+    .eq("id", id)
+    .maybeSingle();
+  if (packError) throw new Error(packError.message);
+  if (!pack) return -1;
+  if (pack.edit_key_hash !== editKeyHash) return 0;
+
+  const items = await storePackImages(images);
+  const { data, error } = await supabaseAdmin.rpc("update_pack", {
+    _id: id,
+    _edit_key_hash: editKeyHash,
+    _items: items,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function getPackManifest(id: string) {
+  const { data: pack, error: packError } = await supabaseAdmin
+    .from("packs")
+    .select("id, version")
+    .eq("id", id)
+    .maybeSingle();
+  if (packError) throw new Error(packError.message);
+  if (!pack) return null;
+
+  const { data: items, error: itemError } = await supabaseAdmin
+    .from("pack_items")
+    .select("file, image_id")
+    .eq("pack_id", id)
+    .order("file", { ascending: true });
+  if (itemError) throw new Error(itemError.message);
+  const ids = (items ?? []).map((item) => item.image_id);
+  const { data: images, error: imageError } = await supabaseAdmin
+    .from("images")
+    .select("id, ext, size_bytes, width, height, content_hash")
+    .in("id", ids);
+  if (imageError) throw new Error(imageError.message);
+  const byId = new Map((images ?? []).map((image) => [image.id, image]));
+
+  return {
+    id: pack.id,
+    version: pack.version,
+    files: (items ?? []).map((item) => {
+      const image = byId.get(item.image_id);
+      if (!image) throw new Error("pack image metadata is missing");
+      return {
+        file: item.file,
+        ext: image.ext,
+        width: image.width,
+        height: image.height,
+        bytes: image.size_bytes,
+        sha256: image.content_hash,
+      };
+    }),
+  };
+}
+
+export async function getPackFile(id: string, file: string) {
+  const { data: item, error: itemError } = await supabaseAdmin
+    .from("pack_items")
+    .select("image_id")
+    .eq("pack_id", id)
+    .eq("file", file)
+    .maybeSingle();
+  if (itemError) throw new Error(itemError.message);
+  if (!item) return null;
+  const { data: image, error: imageError } = await supabaseAdmin
+    .from("images")
+    .select("storage_path, mime_type, size_bytes")
+    .eq("id", item.image_id)
+    .maybeSingle();
+  if (imageError) throw new Error(imageError.message);
+  if (!image) return null;
+  const blob = await downloadImage(image.storage_path);
+  if (!blob) return null;
+  return { blob, mimeType: image.mime_type, sizeBytes: image.size_bytes };
+}
+
+// ---------- Public library ----------
 
 const PAGE_SIZE = 24;
 

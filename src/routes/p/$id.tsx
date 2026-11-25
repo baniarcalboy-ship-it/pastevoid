@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Download, FileCode2, Plus } from "lucide-react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { ArrowLeft, Download, FileCode2, KeyRound, Plus, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/void/copy-button";
 import { PageShell } from "@/components/void/site-chrome";
 import { highlight } from "@/lib/highlight";
 import { fetchPaste } from "@/lib/void.functions";
-import { formatBytes } from "@/lib/void.shared";
+import { formatBytes, MAX_PASTE_CHARS } from "@/lib/void.shared";
 
 const DISPLAY_LIMIT = 300_000;
 
@@ -41,7 +41,42 @@ function useOrigin() {
 
 function PastePage() {
   const paste = Route.useLoaderData();
+  const router = useRouter();
   const origin = useOrigin();
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(paste.content);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  useEffect(() => {
+    const key = sessionStorage.getItem(`void-edit:${paste.id}`);
+    if (key) {
+      setEditKey(key);
+      sessionStorage.removeItem(`void-edit:${paste.id}`);
+    }
+  }, [paste.id]);
+  useEffect(() => setDraft(paste.content), [paste.content]);
+
+  async function saveEdit() {
+    if (!editKey) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const res = await fetch(`/api/paste/${paste.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: draft, editKey }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Edit failed");
+      setEditing(false);
+      await router.invalidate();
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "Edit failed");
+    } finally {
+      setSaving(false);
+    }
+  }
   const truncated = paste.content.length > DISPLAY_LIMIT;
   const shown = truncated ? paste.content.slice(0, DISPLAY_LIMIT) : paste.content;
   const { html, language } = useMemo(
@@ -79,6 +114,7 @@ function PastePage() {
             <div className="mt-4 flex flex-wrap gap-2 font-mono text-xs">
               {[
                 language,
+                `v${paste.version}`,
                 `${lines.toLocaleString()} lines`,
                 formatBytes(paste.size_bytes),
                 created.toLocaleDateString(undefined, { dateStyle: "medium" }),
@@ -104,6 +140,47 @@ function PastePage() {
             </Button>
           </div>
         </div>
+
+        {editKey && (
+          <div className="glass mt-8 rounded-3xl p-5 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="eyebrow flex items-center gap-2">
+                  <KeyRound className="size-3.5 text-primary" /> Edit key · shown once
+                </p>
+                <code className="mt-2 block truncate font-mono text-sm text-muted-foreground">
+                  {editKey}
+                </code>
+                <p className="mt-2 text-xs text-subtle">
+                  Save it now. You need it for edits and named aliases; we cannot recover it.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <CopyButton value={editKey} label="Copy key" variant="glass" size="pill" />
+                <Button variant="lime" size="pill" onClick={() => setEditing((value) => !value)}>
+                  {editing ? "Close editor" : "Edit paste"}
+                </Button>
+              </div>
+            </div>
+            {editing && (
+              <div className="mt-5 border-t pt-5">
+                <textarea
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  maxLength={MAX_PASTE_CHARS}
+                  spellCheck={false}
+                  className="h-72 w-full resize-y rounded-2xl border bg-background/70 p-4 font-mono text-[13px] leading-relaxed outline-none focus:border-primary"
+                />
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-sm text-destructive">{saveError}</span>
+                  <Button variant="lime" size="pill" onClick={saveEdit} disabled={saving}>
+                    <Save /> {saving ? "Saving…" : "Save new version"}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="glass-strong mt-8 overflow-hidden rounded-3xl">
           <div className="flex items-center gap-2 border-b px-5 py-3">

@@ -50,7 +50,8 @@ export function SiteFooter() {
             Into the void.
           </p>
           <p className="mt-3 max-w-sm text-sm text-muted-foreground">
-            Immutable pastes and images for humans, bots and game servers. No accounts. No expiry.
+            Versioned pastes, stable aliases and images for humans, bots and game servers. No
+            accounts. No expiry.
           </p>
         </div>
         <div className="flex gap-6 font-mono text-xs text-subtle">

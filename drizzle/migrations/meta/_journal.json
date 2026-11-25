@@ -22,6 +22,27 @@
       "when": 1794585648728,
       "tag": "0002_void_uptime",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795602449387,
+      "tag": "0003_editable_pastes_aliases_packs",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795602474646,
+      "tag": "0004_atomic_create_paste",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795602590622,
+      "tag": "0005_preserve_optional_paste_metadata",
+      "breakpoints": true
     }
   ]
 }

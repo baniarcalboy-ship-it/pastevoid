@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      aliases: {
+        Row: {
+          created_at: string
+          edit_key_hash: string
+          name: string
+          target: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          edit_key_hash: string
+          name: string
+          target: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          edit_key_hash?: string
+          name?: string
+          target?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aliases_target_fkey"
+            columns: ["target"]
+            isOneToOne: false
+            referencedRelation: "pastes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       images: {
         Row: {
           content_hash: string
@@ -50,39 +82,143 @@ export type Database = {
         }
         Relationships: []
       }
+      pack_items: {
+        Row: {
+          created_at: string
+          file: string
+          image_id: string
+          pack_id: string
+        }
+        Insert: {
+          created_at?: string
+          file: string
+          image_id: string
+          pack_id: string
+        }
+        Update: {
+          created_at?: string
+          file?: string
+          image_id?: string
+          pack_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pack_items_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: false
+            referencedRelation: "images"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pack_items_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
+            referencedRelation: "packs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      packs: {
+        Row: {
+          created_at: string
+          edit_key_hash: string
+          id: string
+          name: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          edit_key_hash: string
+          id: string
+          name: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          edit_key_hash?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      paste_versions: {
+        Row: {
+          content: string
+          content_hash: string
+          created_at: string
+          paste_id: string
+          size_bytes: number
+          version: number
+        }
+        Insert: {
+          content: string
+          content_hash: string
+          created_at?: string
+          paste_id: string
+          size_bytes: number
+          version: number
+        }
+        Update: {
+          content?: string
+          content_hash?: string
+          created_at?: string
+          paste_id?: string
+          size_bytes?: number
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paste_versions_paste_id_fkey"
+            columns: ["paste_id"]
+            isOneToOne: false
+            referencedRelation: "pastes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pastes: {
         Row: {
           content: string
           content_hash: string
           created_at: string
+          edit_key_hash: string | null
           id: string
           language: string | null
           line_count: number | null
           preview: string | null
           size_bytes: number
           title: string | null
+          version: number
         }
         Insert: {
           content: string
           content_hash: string
           created_at?: string
+          edit_key_hash?: string | null
           id: string
           language?: string | null
           line_count?: number | null
           preview?: string | null
           size_bytes: number
           title?: string | null
+          version?: number
         }
         Update: {
           content?: string
           content_hash?: string
           created_at?: string
+          edit_key_hash?: string | null
           id?: string
           language?: string | null
           line_count?: number | null
           preview?: string | null
           size_bytes?: number
           title?: string | null
+          version?: number
         }
         Relationships: []
       }
@@ -112,6 +248,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_pack: {
+        Args: {
+          _edit_key_hash: string
+          _id: string
+          _items: Json
+          _name: string
+        }
+        Returns: undefined
+      }
+      create_paste: {
+        Args: {
+          _content: string
+          _content_hash: string
+          _edit_key_hash: string
+          _id: string
+          _language: string
+          _line_count: number
+          _preview: string
+          _size_bytes: number
+          _title: string
+        }
+        Returns: undefined
+      }
       hit_rate_limit: {
         Args: {
           _bucket: string
@@ -120,6 +279,22 @@ export type Database = {
           _window_seconds: number
         }
         Returns: boolean
+      }
+      update_pack: {
+        Args: { _edit_key_hash: string; _id: string; _items: Json }
+        Returns: number
+      }
+      update_paste: {
+        Args: {
+          _content: string
+          _content_hash: string
+          _edit_key_hash: string
+          _id: string
+          _line_count: number
+          _preview: string
+          _size_bytes: number
+        }
+        Returns: number
       }
       void_stats: { Args: never; Returns: Json }
       void_uptime: { Args: never; Returns: number }

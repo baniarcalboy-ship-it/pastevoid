@@ -2,11 +2,14 @@
 
 export const MAX_PASTE_CHARS = 2_000_000;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const MAX_PACK_IMAGE_BYTES = 2 * 1024 * 1024;
+export const MAX_PACK_IMAGES = 40;
+export const WRITE_RATE_LIMIT = 30;
 export const IMAGE_BUCKET = "void-images";
 
 export const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
   "Access-Control-Allow-Headers": "*",
   "Access-Control-Max-Age": "86400",
 };
@@ -68,6 +71,34 @@ export function newId(length = 10): string {
 }
 
 export const ID_RE = /^[A-Za-z0-9]{6,32}$/;
+export const ALIAS_NAME_RE = /^[a-z0-9-]{3,40}$/;
+export const PACK_FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
+
+/** Long capability secret. Only its SHA-256 hash is stored. */
+export function newEditKey(): string {
+  return newId(48);
+}
+
+export function parseVersionedPasteId(
+  value: string,
+): { id: string; version: number | null } | null {
+  const match = /^([A-Za-z0-9]{6,32})(?:@([1-9]\d{0,8}))?$/.exec(value);
+  if (!match?.[1]) return null;
+  return { id: match[1], version: match[2] ? Number(match[2]) : null };
+}
+
+export function rawTextResponse(content: string, versioned = false): Response {
+  return new Response(content, {
+    status: 200,
+    headers: {
+      ...CORS_HEADERS,
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": versioned ? "public, max-age=31536000, immutable" : "public, max-age=60",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+    },
+  });
+}
 
 export async function sha256Hex(data: string | Uint8Array): Promise<string> {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
@@ -212,7 +243,7 @@ export function imageDimensions(
 }
 
 /** Accepts { image } or { imageBase64, mimeType }, data URLs with/without "data:", or raw base64. */
-export function parseImagePayload(body: unknown): ParsedImage {
+export function parseImagePayload(body: unknown, maxBytes = MAX_IMAGE_BYTES): ParsedImage {
   if (!body || typeof body !== "object") throw new ApiError(400, "body must be a JSON object");
   const b = body as { image?: unknown; imageBase64?: unknown; mimeType?: unknown };
   const raw =
@@ -244,7 +275,8 @@ export function parseImagePayload(body: unknown): ParsedImage {
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(payload)) throw new ApiError(400, "image is not valid base64");
   const padding = payload.endsWith("==") ? 2 : payload.endsWith("=") ? 1 : 0;
   const estimated = Math.floor((payload.length * 3) / 4) - padding;
-  if (estimated > MAX_IMAGE_BYTES) throw new ApiError(413, "image exceeds 10 MB");
+  const maxMb = Math.floor(maxBytes / (1024 * 1024));
+  if (estimated > maxBytes) throw new ApiError(413, `image exceeds ${maxMb} MB`);
   while (payload.length % 4) payload += "=";
 
   let bytes: Uint8Array;
@@ -254,7 +286,7 @@ export function parseImagePayload(body: unknown): ParsedImage {
     throw new ApiError(400, "image is not valid base64");
   }
   if (bytes.length === 0) throw new ApiError(400, "image is empty");
-  if (bytes.length > MAX_IMAGE_BYTES) throw new ApiError(413, "image exceeds 10 MB");
+  if (bytes.length > maxBytes) throw new ApiError(413, `image exceeds ${maxMb} MB`);
 
   const actual = sniffImage(bytes);
   if (!actual) throw new ApiError(400, `data is not a ${SUPPORTED_IMAGE_LABEL} image`);
@@ -266,6 +298,56 @@ export function parseImagePayload(body: unknown): ParsedImage {
     width: dims?.width ?? null,
     height: dims?.height ?? null,
   };
+}
+
+// ---------- Edit keys, aliases and packs ----------
+
+export function requireEditKey(body: unknown): string {
+  const key = body && typeof body === "object" ? (body as { editKey?: unknown }).editKey : null;
+  if (typeof key !== "string" || key.length < 16 || key.length > 256)
+    throw new ApiError(403, "forbidden");
+  return key;
+}
+
+export function validatePasteTarget(body: unknown): string {
+  const target = body && typeof body === "object" ? (body as { target?: unknown }).target : null;
+  if (typeof target !== "string" || !ID_RE.test(target))
+    throw new ApiError(400, "target must be a valid paste id");
+  return target;
+}
+
+export function validateAliasName(name: string): string {
+  if (!ALIAS_NAME_RE.test(name))
+    throw new ApiError(400, "name must be 3–40 characters using only a-z, 0-9 and hyphens");
+  return name;
+}
+
+export interface PackImageInput extends ParsedImage {
+  file: string;
+}
+
+export function validatePackName(body: unknown): string {
+  const name = body && typeof body === "object" ? (body as { name?: unknown }).name : null;
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 80)
+    throw new ApiError(400, "name is required and must be 1–80 characters");
+  return name.trim();
+}
+
+export function parsePackImages(body: unknown): PackImageInput[] {
+  const images = body && typeof body === "object" ? (body as { images?: unknown }).images : null;
+  if (!Array.isArray(images) || images.length < 1 || images.length > MAX_PACK_IMAGES)
+    throw new ApiError(400, `images must contain 1–${MAX_PACK_IMAGES} images`);
+  const seen = new Set<string>();
+  return images.map((entry) => {
+    if (!entry || typeof entry !== "object")
+      throw new ApiError(400, "each image must be an object");
+    const file = (entry as { file?: unknown }).file;
+    if (typeof file !== "string" || !PACK_FILE_RE.test(file) || file === "." || file === "..")
+      throw new ApiError(400, "file must be a safe filename of 1–120 characters");
+    if (seen.has(file)) throw new ApiError(400, `duplicate file "${file}"`);
+    seen.add(file);
+    return { file, ...parseImagePayload(entry, MAX_PACK_IMAGE_BYTES) };
+  });
 }
 
 export function formatBytes(n: number): string {
