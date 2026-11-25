@@ -43,6 +43,13 @@
       "when": 1795602590622,
       "tag": "0005_preserve_optional_paste_metadata",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795603478591,
+      "tag": "0006_editable_versioned_images",
+      "breakpoints": true
     }
   ]
 }

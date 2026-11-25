@@ -46,16 +46,17 @@ export type Database = {
           },
         ]
       }
-      images: {
+      image_versions: {
         Row: {
           content_hash: string
           created_at: string
           ext: string
           height: number | null
-          id: string
+          image_id: string
           mime_type: string
           size_bytes: number
           storage_path: string
+          version: number
           width: number | null
         }
         Insert: {
@@ -63,10 +64,11 @@ export type Database = {
           created_at?: string
           ext: string
           height?: number | null
-          id: string
+          image_id: string
           mime_type: string
           size_bytes: number
           storage_path: string
+          version: number
           width?: number | null
         }
         Update: {
@@ -74,10 +76,61 @@ export type Database = {
           created_at?: string
           ext?: string
           height?: number | null
+          image_id?: string
+          mime_type?: string
+          size_bytes?: number
+          storage_path?: string
+          version?: number
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "image_versions_image_id_fkey"
+            columns: ["image_id"]
+            isOneToOne: false
+            referencedRelation: "images"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      images: {
+        Row: {
+          content_hash: string
+          created_at: string
+          edit_key_hash: string | null
+          ext: string
+          height: number | null
+          id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          version: number
+          width: number | null
+        }
+        Insert: {
+          content_hash: string
+          created_at?: string
+          edit_key_hash?: string | null
+          ext: string
+          height?: number | null
+          id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          version?: number
+          width?: number | null
+        }
+        Update: {
+          content_hash?: string
+          created_at?: string
+          edit_key_hash?: string | null
+          ext?: string
+          height?: number | null
           id?: string
           mime_type?: string
           size_bytes?: number
           storage_path?: string
+          version?: number
           width?: number | null
         }
         Relationships: []
@@ -248,6 +301,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_image: {
+        Args: {
+          _content_hash: string
+          _edit_key_hash: string
+          _ext: string
+          _height: number
+          _id: string
+          _mime_type: string
+          _size_bytes: number
+          _storage_path: string
+          _width: number
+        }
+        Returns: undefined
+      }
       create_pack: {
         Args: {
           _edit_key_hash: string
@@ -279,6 +346,20 @@ export type Database = {
           _window_seconds: number
         }
         Returns: boolean
+      }
+      update_image: {
+        Args: {
+          _content_hash: string
+          _edit_key_hash: string
+          _ext: string
+          _height: number
+          _id: string
+          _mime_type: string
+          _size_bytes: number
+          _storage_path: string
+          _width: number
+        }
+        Returns: number
       }
       update_pack: {
         Args: { _edit_key_hash: string; _id: string; _items: Json }
