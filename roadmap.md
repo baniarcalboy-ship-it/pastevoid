@@ -1,5 +1,10 @@
 # Current work
 
+- [ ] Restore database availability (reported stopped).
+- [ ] Add image secret-key editing and permanent image version history.
+- [ ] Update image upload/page controls and API documentation.
+- [ ] Verify image flows and save the completed changes.
+
 - [x] Add versioned, secret-key paste editing and raw-version reads.
 - [x] Add named aliases with stable raw links and secret-key re-pointing.
 - [x] Add versioned image packs with exact-byte file serving and manifests.
