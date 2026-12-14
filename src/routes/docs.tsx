@@ -10,13 +10,13 @@ export const Route = createFileRoute("/docs")({
       {
         name: "description",
         content:
-          "PasteVoid HTTP API: versioned pastes, stable aliases, image packs, raw text and direct images.",
+          "PasteVoid HTTP API: editable, versioned pastes and images, stable aliases and image packs.",
       },
       { property: "og:title", content: "API reference — PasteVoid" },
       {
         property: "og:description",
         content:
-          "PasteVoid HTTP API: versioned pastes, stable aliases, image packs, raw text and direct images.",
+          "PasteVoid HTTP API: editable, versioned pastes and images, stable aliases and image packs.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -297,11 +297,14 @@ const ENDPOINTS: Endpoint[] = [
     notes: [
       "Send { image } or { imageBase64, mimeType }. Data URLs and raw base64 are accepted.",
       "Unsupported types → 400. Over 10 MB → 413. Limit: 30 image uploads / minute / IP.",
+      "Each upload gets a separate ID and one-time editKey; identical bytes share storage, never edit rights.",
     ],
     request: `{ "image": "data:image/png;base64,iVBORw0KGgo…" }
 // or
 { "imageBase64": "iVBORw0KGgo…", "mimeType": "image/png" }`,
     response: `{
+  "id": "ab12Cd34Ef",
+  "editKey": "YOUR_ONE_TIME_IMAGE_EDIT_KEY",
   "directUrl": "https://HOST/img/ab12Cd34Ef.png",
   "imageUrl":  "https://HOST/img/ab12Cd34Ef.png",
   "url":       "https://HOST/img/ab12Cd34Ef.png",
@@ -317,11 +320,44 @@ const ENDPOINTS: Endpoint[] = [
     path: "/img/:id.:ext",
     summary: "The hosted image, served directly with its image content type.",
     notes: [
-      "Public, CORS *, immutable caching — fetchable by AI vision models.",
+      "Public, CORS *, Cache-Control: public, max-age=60 — fetchable by AI vision models.",
+      "Existing links keep serving the latest image even when its format changes; Content-Type reflects the actual bytes.",
       "Human page: /i/:id",
     ],
     response: `<binary image/png>`,
     curl: (o) => `curl -o out.png ${o}/img/ab12Cd34Ef.png`,
+  },
+  {
+    id: "image-edit",
+    method: "PUT",
+    path: "/api/image/:id",
+    summary: "Replace an image and keep every previous version.",
+    notes: [
+      "Use the image's editKey and the same image payload as upload. Maximum 10 MB; 30 edits / minute / IP.",
+      "Versions start at 1 and increase atomically. Wrong or missing keys return 403; unknown IDs return 404.",
+      "Older uploads without an edit key remain readable but cannot be claimed or edited.",
+    ],
+    request: `{ "imageBase64": "iVBORw0KGgo…", "mimeType": "image/png", "editKey": "YOUR_IMAGE_EDIT_KEY" }`,
+    response: `{ "id": "ab12Cd34Ef", "version": 2, "directUrl": "https://HOST/img/ab12Cd34Ef.png" }`,
+    curl: (o) => `curl -X PUT ${o}/api/image/ab12Cd34Ef -H "Content-Type: application/json" -d "{\\"imageBase64\\":\\"$(base64 -w0 shot.png)\\",\\"mimeType\\":\\"image/png\\",\\"editKey\\":\\"YOUR_IMAGE_EDIT_KEY\\"}"`,
+  },
+  {
+    id: "image-versions",
+    method: "GET",
+    path: "/api/image/:id/versions",
+    summary: "List permanent image versions, oldest first.",
+    notes: ["Public, unlimited reads. size is bytes; createdAt is an ISO timestamp; ext gives the version's file extension."],
+    response: `{ "id": "ab12Cd34Ef", "versions": [{ "version": 1, "createdAt": "2026-11-25T10:00:00Z", "size": 68, "ext": "png", "width": 1, "height": 1 }] }`,
+    curl: (o) => `curl ${o}/api/image/ab12Cd34Ef/versions`,
+  },
+  {
+    id: "image-version",
+    method: "GET",
+    path: "/img/:id@:version.:ext",
+    summary: "Exact bytes of a numbered image version, unchanged forever.",
+    notes: ["Use that version's extension. Unknown IDs, versions or mismatched extensions return 404 JSON.", "Cache-Control: public, max-age=31536000, immutable. No redirects, cookies or authentication."],
+    response: `<binary image/png>`,
+    curl: (o) => `curl -o original.png '${o}/img/ab12Cd34Ef@1.png'`,
   },
   {
     id: "health",

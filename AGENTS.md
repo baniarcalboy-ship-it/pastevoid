@@ -37,7 +37,8 @@ use the editor.
 - Validation/parsing is pure in `src/lib/void.shared.ts` (unit-tested); DB/storage access is in `src/lib/void.server.ts`, always loaded via dynamic `import()` inside handlers so the service-role client never reaches the browser.
 - Tables have RLS on with no anon/authenticated policies; only server code (service role) reads/writes. Images live in a private bucket and are proxied through `/img/*` so URLs stay on our host.
 - Images are deduplicated by SHA-256 and shared by packs to minimise storage; current paste text and every version use lz4 compression. Pastes have separate identities even when content matches so public content cannot be used to claim edit rights.
-- Paste and pack edit secrets are returned once and stored only as SHA-256 hashes. Paste updates and pack updates use security-definer RPCs for atomic key checks and version increments; keep those functions service-role-only.
+- Paste, image, and pack edit secrets are returned once and stored only as SHA-256 hashes; service-role-only RPCs check keys and increment versions atomically to protect ownership under concurrent edits.
+- Editable image identities reference deduplicated immutable storage objects and permanent image_versions; pack images remain non-editable identities so standalone edits never change pack files. Latest image links resolve metadata (even after format changes), while numbered image links are immutable.
 - Rate limiting uses the `hit_rate_limit` SQL function (fails open), with separate buckets per write type, because edge workers are stateless; reads are unlimited. Latest paste/alias/pack responses cache for 60 seconds, while numbered paste versions are immutable.
 - `/api/health` uptime comes from the database process start time (`void_uptime`), since edge isolates are short-lived.
 - Library listings read the stored `preview`/`line_count` columns, never full paste content, so list queries stay small.

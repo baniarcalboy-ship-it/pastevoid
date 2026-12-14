@@ -100,6 +100,25 @@ export function rawTextResponse(content: string, versioned = false): Response {
   });
 }
 
+export function parseVersionedImageFile(value: string) {
+  const match = /^([A-Za-z0-9]{6,32})(?:@([1-9]\d{0,8}))?\.(png|jpg|webp|gif|avif|bmp)$/.exec(value);
+  if (!match?.[1] || !match[3]) return null;
+  return { id: match[1], version: match[2] ? Number(match[2]) : null, ext: match[3] };
+}
+
+export function imageResponse(blob: Blob, mime: string, versioned = false): Response {
+  return new Response(blob.stream(), {
+    headers: {
+      ...CORS_HEADERS,
+      "Content-Type": mime,
+      "Content-Length": String(blob.size),
+      "Cache-Control": versioned ? "public, max-age=31536000, immutable" : "public, max-age=60",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+    },
+  });
+}
+
 export async function sha256Hex(data: string | Uint8Array): Promise<string> {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
   const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);

@@ -108,56 +108,115 @@ export async function getPaste(id: string) {
   return data;
 }
 
+/** Pack-only identities cannot be edited; their bytes still share immutable storage. */
 export async function createImage(img: ParsedImage): Promise<{ id: string; ext: string }> {
   const hash = await sha256Hex(img.bytes);
-  const existing = await supabaseAdmin
-    .from("images")
-    .select("id, ext")
-    .eq("content_hash", hash)
-    .maybeSingle();
+  const existing = await supabaseAdmin.from("images").select("id, ext")
+    .eq("content_hash", hash).eq("edit_key_hash", "").limit(1).maybeSingle();
+  if (existing.error) throw new Error(existing.error.message);
   if (existing.data) return existing.data;
-
-  const id = newId(10);
-  const path = `${id}.${img.ext}`;
-  const up = await supabaseAdmin.storage.from(IMAGE_BUCKET).upload(path, img.bytes, {
-    contentType: img.mime,
-    cacheControl: "31536000",
-    upsert: false,
-  });
-  if (up.error) throw new Error(up.error.message);
-
-  const { error } = await supabaseAdmin.from("images").insert({
-    id,
-    ext: img.ext,
-    mime_type: img.mime,
-    storage_path: path,
-    content_hash: hash,
-    size_bytes: img.bytes.length,
-    width: img.width,
-    height: img.height,
-  });
-  if (error) {
-    if (error.code === "23505") {
-      await supabaseAdmin.storage.from(IMAGE_BUCKET).remove([path]);
-      const again = await supabaseAdmin
-        .from("images")
-        .select("id, ext")
-        .eq("content_hash", hash)
-        .maybeSingle();
-      if (again.data) return again.data;
-    }
-    throw new Error(error.message);
+  const path = await storeImageBytes(img, hash);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const id = newId(10);
+    const { error } = await supabaseAdmin.rpc("create_image", imageRpcArgs(img, hash, path, id, ""));
+    if (!error) return { id, ext: img.ext };
+    if (error.code !== "23505") throw new Error(error.message);
   }
-  return { id, ext: img.ext };
+  throw new Error("could not allocate image id");
 }
 
 export async function getImageMeta(id: string) {
   const { data } = await supabaseAdmin
     .from("images")
-    .select("id, ext, mime_type, size_bytes, width, height, created_at")
+    .select("id, ext, mime_type, size_bytes, width, height, created_at, version")
     .eq("id", id)
     .maybeSingle();
   return data;
+}
+
+// Bytes are shared; public identities and edit capabilities are never shared.
+async function storeImageBytes(img: ParsedImage, hash: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("image_versions")
+    .select("storage_path")
+    .eq("content_hash", hash)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data) return data.storage_path;
+  const legacy = await supabaseAdmin.from("images").select("storage_path")
+    .eq("content_hash", hash).limit(1).maybeSingle();
+  if (legacy.error) throw new Error(legacy.error.message);
+  if (legacy.data) return legacy.data.storage_path;
+  const path = `sha256/${hash}.${img.ext}`;
+  const { error: uploadError } = await supabaseAdmin.storage.from(IMAGE_BUCKET).upload(path, img.bytes, {
+    contentType: img.mime,
+    cacheControl: "31536000",
+    upsert: false,
+  });
+  // Concurrent identical uploads share the same immutable object.
+  if (uploadError && uploadError.statusCode !== "409" && uploadError.message !== "The resource already exists")
+    throw new Error(uploadError.message);
+  return path;
+}
+
+function imageRpcArgs(img: ParsedImage, hash: string, path: string, id: string, keyHash: string) {
+  return {
+    _id: id, _ext: img.ext, _mime_type: img.mime, _storage_path: path,
+    _content_hash: hash, _edit_key_hash: keyHash, _size_bytes: img.bytes.length,
+    _width: img.width ?? 0, _height: img.height ?? 0,
+  };
+}
+
+export async function createEditableImage(img: ParsedImage) {
+  const editKey = newEditKey();
+  const [hash, keyHash] = await Promise.all([sha256Hex(img.bytes), sha256Hex(editKey)]);
+  const path = await storeImageBytes(img, hash);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const id = newId(10);
+    const { error } = await supabaseAdmin.rpc("create_image", imageRpcArgs(img, hash, path, id, keyHash));
+    if (!error) return { id, ext: img.ext, editKey };
+    if (error.code !== "23505") throw new Error(error.message);
+  }
+  throw new Error("could not allocate image id");
+}
+
+/** Verify ownership before storing bytes; RPC repeats the check atomically. */
+export async function updateImage(id: string, img: ParsedImage, editKey: string) {
+  const keyHash = await sha256Hex(editKey);
+  const { data, error } = await supabaseAdmin.from("images").select("edit_key_hash").eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return -1;
+  if (!data.edit_key_hash || data.edit_key_hash !== keyHash) return 0;
+  const hash = await sha256Hex(img.bytes);
+  const path = await storeImageBytes(img, hash);
+  const result = await supabaseAdmin.rpc("update_image", imageRpcArgs(img, hash, path, id, keyHash));
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+
+export async function listImageVersions(id: string) {
+  const image = await getImageMeta(id);
+  if (!image) return null;
+  const { data, error } = await supabaseAdmin.from("image_versions")
+    .select("version, created_at, size_bytes, ext, width, height")
+    .eq("image_id", id).order("version", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((v) => ({
+    version: v.version, createdAt: v.created_at, size: v.size_bytes, ext: v.ext,
+    width: v.width || null, height: v.height || null,
+  }));
+}
+
+export async function getImageFile(id: string, version: number | null, ext: string) {
+  const query = version === null
+    ? supabaseAdmin.from("images").select("storage_path, mime_type, ext").eq("id", id)
+    : supabaseAdmin.from("image_versions").select("storage_path, mime_type, ext").eq("image_id", id).eq("version", version);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data || (version !== null && data.ext !== ext)) return null;
+  const blob = await downloadImage(data.storage_path);
+  return blob ? { blob, mime: data.mime_type } : null;
 }
 
 export async function downloadImage(path: string): Promise<Blob | null> {

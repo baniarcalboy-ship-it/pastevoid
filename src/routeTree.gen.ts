@@ -23,10 +23,12 @@ import { Route as PIdRouteImport } from './routes/p/$id'
 import { Route as RNameRouteImport } from './routes/r/$name'
 import { Route as RawIdRouteImport } from './routes/raw/$id'
 import { Route as ApiAliasNameRouteImport } from './routes/api/alias/$name'
+import { Route as ApiImageIdRouteImport } from './routes/api/image/$id'
 import { Route as ApiPackIdRouteImport } from './routes/api/pack/$id'
 import { Route as ApiPasteIdRouteImport } from './routes/api/paste/$id'
 import { Route as PackIdFileRouteImport } from './routes/pack/$id/$file'
 import { Route as PackIdManifestDotjsonRouteImport } from './routes/pack/$id/manifest[.]json'
+import { Route as ApiImageIdVersionsRouteImport } from './routes/api/image/$id/versions'
 import { Route as ApiPasteIdVersionsRouteImport } from './routes/api/paste/$id/versions'
 
 const IndexRoute = IndexRouteImport.update({
@@ -99,6 +101,11 @@ const ApiAliasNameRoute = ApiAliasNameRouteImport.update({
   path: '/$name',
   getParentRoute: () => ApiAliasRoute,
 } as any)
+const ApiImageIdRoute = ApiImageIdRouteImport.update({
+  id: '/api/image/$id',
+  path: '/api/image/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPackIdRoute = ApiPackIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -118,6 +125,11 @@ const PackIdManifestDotjsonRoute = PackIdManifestDotjsonRouteImport.update({
   id: '/pack/$id/manifest.json',
   path: '/pack/$id/manifest.json',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiImageIdVersionsRoute = ApiImageIdVersionsRouteImport.update({
+  id: '/versions',
+  path: '/versions',
+  getParentRoute: () => ApiImageIdRoute,
 } as any)
 const ApiPasteIdVersionsRoute = ApiPasteIdVersionsRouteImport.update({
   id: '/versions',
@@ -140,10 +152,12 @@ export interface FileRoutesByFullPath {
   '/r/$name': typeof RNameRoute
   '/raw/$id': typeof RawIdRoute
   '/api/alias/$name': typeof ApiAliasNameRoute
+  '/api/image/$id': typeof ApiImageIdRouteWithChildren
   '/api/pack/$id': typeof ApiPackIdRoute
   '/api/paste/$id': typeof ApiPasteIdRouteWithChildren
   '/pack/$id/$file': typeof PackIdFileRoute
   '/pack/$id/manifest.json': typeof PackIdManifestDotjsonRoute
+  '/api/image/$id/versions': typeof ApiImageIdVersionsRoute
   '/api/paste/$id/versions': typeof ApiPasteIdVersionsRoute
 }
 export interface FileRoutesByTo {
@@ -161,10 +175,12 @@ export interface FileRoutesByTo {
   '/r/$name': typeof RNameRoute
   '/raw/$id': typeof RawIdRoute
   '/api/alias/$name': typeof ApiAliasNameRoute
+  '/api/image/$id': typeof ApiImageIdRouteWithChildren
   '/api/pack/$id': typeof ApiPackIdRoute
   '/api/paste/$id': typeof ApiPasteIdRouteWithChildren
   '/pack/$id/$file': typeof PackIdFileRoute
   '/pack/$id/manifest.json': typeof PackIdManifestDotjsonRoute
+  '/api/image/$id/versions': typeof ApiImageIdVersionsRoute
   '/api/paste/$id/versions': typeof ApiPasteIdVersionsRoute
 }
 export interface FileRoutesById {
@@ -183,10 +199,12 @@ export interface FileRoutesById {
   '/r/$name': typeof RNameRoute
   '/raw/$id': typeof RawIdRoute
   '/api/alias/$name': typeof ApiAliasNameRoute
+  '/api/image/$id': typeof ApiImageIdRouteWithChildren
   '/api/pack/$id': typeof ApiPackIdRoute
   '/api/paste/$id': typeof ApiPasteIdRouteWithChildren
   '/pack/$id/$file': typeof PackIdFileRoute
   '/pack/$id/manifest.json': typeof PackIdManifestDotjsonRoute
+  '/api/image/$id/versions': typeof ApiImageIdVersionsRoute
   '/api/paste/$id/versions': typeof ApiPasteIdVersionsRoute
 }
 export interface FileRouteTypes {
@@ -206,10 +224,12 @@ export interface FileRouteTypes {
     | '/r/$name'
     | '/raw/$id'
     | '/api/alias/$name'
+    | '/api/image/$id'
     | '/api/pack/$id'
     | '/api/paste/$id'
     | '/pack/$id/$file'
     | '/pack/$id/manifest.json'
+    | '/api/image/$id/versions'
     | '/api/paste/$id/versions'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -227,10 +247,12 @@ export interface FileRouteTypes {
     | '/r/$name'
     | '/raw/$id'
     | '/api/alias/$name'
+    | '/api/image/$id'
     | '/api/pack/$id'
     | '/api/paste/$id'
     | '/pack/$id/$file'
     | '/pack/$id/manifest.json'
+    | '/api/image/$id/versions'
     | '/api/paste/$id/versions'
   id:
     | '__root__'
@@ -248,10 +270,12 @@ export interface FileRouteTypes {
     | '/r/$name'
     | '/raw/$id'
     | '/api/alias/$name'
+    | '/api/image/$id'
     | '/api/pack/$id'
     | '/api/paste/$id'
     | '/pack/$id/$file'
     | '/pack/$id/manifest.json'
+    | '/api/image/$id/versions'
     | '/api/paste/$id/versions'
   fileRoutesById: FileRoutesById
 }
@@ -269,6 +293,7 @@ export interface RootRouteChildren {
   PIdRoute: typeof PIdRoute
   RNameRoute: typeof RNameRoute
   RawIdRoute: typeof RawIdRoute
+  ApiImageIdRoute: typeof ApiImageIdRouteWithChildren
   PackIdFileRoute: typeof PackIdFileRoute
   PackIdManifestDotjsonRoute: typeof PackIdManifestDotjsonRoute
 }
@@ -373,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAliasNameRouteImport
       parentRoute: typeof ApiAliasRoute
     }
+    '/api/image/$id': {
+      id: '/api/image/$id'
+      path: '/api/image/$id'
+      fullPath: '/api/image/$id'
+      preLoaderRoute: typeof ApiImageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/pack/$id': {
       id: '/api/pack/$id'
       path: '/$id'
@@ -400,6 +432,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/pack/$id/manifest.json'
       preLoaderRoute: typeof PackIdManifestDotjsonRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/image/$id/versions': {
+      id: '/api/image/$id/versions'
+      path: '/versions'
+      fullPath: '/api/image/$id/versions'
+      preLoaderRoute: typeof ApiImageIdVersionsRouteImport
+      parentRoute: typeof ApiImageIdRoute
     }
     '/api/paste/$id/versions': {
       id: '/api/paste/$id/versions'
@@ -458,6 +497,18 @@ const ApiPasteRouteWithChildren = ApiPasteRoute._addFileChildren(
   ApiPasteRouteChildren,
 )
 
+interface ApiImageIdRouteChildren {
+  ApiImageIdVersionsRoute: typeof ApiImageIdVersionsRoute
+}
+
+const ApiImageIdRouteChildren: ApiImageIdRouteChildren = {
+  ApiImageIdVersionsRoute: ApiImageIdVersionsRoute,
+}
+
+const ApiImageIdRouteWithChildren = ApiImageIdRoute._addFileChildren(
+  ApiImageIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DocsRoute: DocsRoute,
@@ -472,6 +523,7 @@ const rootRouteChildren: RootRouteChildren = {
   PIdRoute: PIdRoute,
   RNameRoute: RNameRoute,
   RawIdRoute: RawIdRoute,
+  ApiImageIdRoute: ApiImageIdRouteWithChildren,
   PackIdFileRoute: PackIdFileRoute,
   PackIdManifestDotjsonRoute: PackIdManifestDotjsonRoute,
 }

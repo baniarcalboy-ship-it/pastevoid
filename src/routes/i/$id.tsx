@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ExternalLink, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/void/copy-button";
+import { ImageTools } from "@/components/void/image-tools";
 import { PageShell } from "@/components/void/site-chrome";
 import { fetchImage } from "@/lib/void.functions";
 import { formatBytes } from "@/lib/void.shared";
@@ -58,7 +59,7 @@ function ImagePage() {
           <div className="glass-strong relative grid min-h-[320px] place-items-center overflow-hidden rounded-3xl p-4 sm:p-6">
             <div className="pointer-events-none absolute inset-0 void-grid opacity-60" />
             <img
-              src={path}
+              src={`/img/${img.id}@${img.version}.${img.ext}`}
               alt={`Hosted image ${img.id}`}
               width={img.width ?? undefined}
               height={img.height ?? undefined}
@@ -73,6 +74,7 @@ function ImagePage() {
             <h1 className="mt-3 text-4xl font-semibold leading-[1] tracking-[-0.035em]">
               Hosted <span className="font-display font-normal italic text-primary">forever.</span>
             </h1>
+            <p className="mt-3 font-mono text-xs text-primary">v{img.version}</p>
             <dl className="mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border bg-border font-mono text-xs">
               {[
                 ["format", img.ext.toUpperCase()],
@@ -104,6 +106,7 @@ function ImagePage() {
                 <ExternalLink /> Open original
               </a>
             </Button>
+            <ImageTools id={img.id} version={img.version} />
           </aside>
         </div>
       </section>

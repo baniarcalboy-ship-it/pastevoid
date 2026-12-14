@@ -242,6 +242,8 @@ function ImageComposer() {
       if (!res.ok) throw new Error(data.error ?? "Upload failed");
       if (blob.size < file.size)
         toast.success(`Optimized ${formatBytes(file.size)} → ${formatBytes(blob.size)}`);
+      if (typeof data.editKey === "string")
+        sessionStorage.setItem(`void-image-edit:${data.id}`, data.editKey);
       navigate({ to: "/i/$id", params: { id: data.id } });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
