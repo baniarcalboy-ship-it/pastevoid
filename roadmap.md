@@ -1,9 +1,10 @@
 # Current work
 
 - [x] Link Cloudflare and build a tested byte-exact R2 image storage adapter with legacy read fallback.
-- [ ] Add Workers R2 Storage Read/Edit access to the Cloudflare token — provider rejected the current token's R2 access.
-- [ ] Create the confirmed private `pastevoid` R2 bucket after token access is updated.
-- [ ] Configure the Cloudflare account ID.
+- [x] Add Workers R2 Storage access to the Cloudflare token and verify account access.
+- [x] Create the confirmed private `pastevoid` R2 bucket and test exact-byte upload/download.
+- [x] Configure the Cloudflare account ID.
+- [x] Prepare a resumable SHA-256-verified legacy migration script.
 - [ ] Copy every unique legacy image object to R2 and verify its SHA-256 — blocked by the paused hosted database.
 - [ ] Verify existing image and pack URLs, then remove verified legacy copies.
 - [ ] Restore database availability — blocked by exhausted Cloud credits; free allowance refreshes January 1.

@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "migrate:r2": "bun scripts/migrate-images-to-r2.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
