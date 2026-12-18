@@ -5,8 +5,10 @@ import {
   MAX_PACK_IMAGE_BYTES,
   newEditKey,
   newId,
+  imageResponse,
   parseImagePayload,
   parsePackImages,
+  parseVersionedImageFile,
   parseVersionedPasteId,
   rawTextResponse,
   requireEditKey,
@@ -67,6 +69,39 @@ describe("image rules", () => {
   it("rejects images over 10 MB with 413", () => {
     const big = "A".repeat(Math.ceil(((10 * 1024 * 1024 + 10) * 4) / 3));
     expect(errStatus(() => parseImagePayload({ image: big }))).toBe(413);
+  });
+});
+
+function streamedBlob(content: string): Blob {
+  // jsdom's Blob omits stream(), while the worker runtime and browsers provide it.
+  return Object.defineProperty(new Blob([content]), "stream", {
+    value: () => new Response(content).body,
+  });
+}
+
+describe("editable image rules", () => {
+  it("parses latest and numbered image URLs without changing their IDs", () => {
+    expect(parseVersionedImageFile("ab12Cd34Ef.png")).toEqual({
+      id: "ab12Cd34Ef",
+      version: null,
+      ext: "png",
+    });
+    expect(parseVersionedImageFile("ab12Cd34Ef@12.webp")).toEqual({
+      id: "ab12Cd34Ef",
+      version: 12,
+      ext: "webp",
+    });
+    expect(parseVersionedImageFile("ab12Cd34Ef@0.png")).toBeNull();
+    expect(parseVersionedImageFile("ab12Cd34Ef.svg")).toBeNull();
+  });
+
+  it("caches the latest image briefly and numbered versions forever", () => {
+    const latest = imageResponse(streamedBlob("latest"), "image/png");
+    expect(latest.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect(latest.headers.get("Content-Type")).toBe("image/png");
+    const old = imageResponse(streamedBlob("old"), "image/webp", true);
+    expect(old.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(old.headers.get("Content-Type")).toBe("image/webp");
   });
 });
 

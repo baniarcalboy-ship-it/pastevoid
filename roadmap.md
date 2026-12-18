@@ -5,6 +5,7 @@
 - [x] Create the confirmed private `pastevoid` R2 bucket and test exact-byte upload/download.
 - [x] Configure the Cloudflare account ID.
 - [x] Prepare a resumable SHA-256-verified legacy migration script.
+- [x] Finish image editing code, docs, focused tests, formatting, and TypeScript verification.
 - [ ] Copy every unique legacy image object to R2 and verify its SHA-256 — blocked by the paused hosted database.
 - [ ] Verify existing image and pack URLs, then remove verified legacy copies.
 - [ ] Restore database availability — blocked by exhausted Cloud credits; free allowance refreshes January 1.

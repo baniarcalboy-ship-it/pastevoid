@@ -339,14 +339,17 @@ const ENDPOINTS: Endpoint[] = [
     ],
     request: `{ "imageBase64": "iVBORw0KGgo…", "mimeType": "image/png", "editKey": "YOUR_IMAGE_EDIT_KEY" }`,
     response: `{ "id": "ab12Cd34Ef", "version": 2, "directUrl": "https://HOST/img/ab12Cd34Ef.png" }`,
-    curl: (o) => `curl -X PUT ${o}/api/image/ab12Cd34Ef -H "Content-Type: application/json" -d "{\\"imageBase64\\":\\"$(base64 -w0 shot.png)\\",\\"mimeType\\":\\"image/png\\",\\"editKey\\":\\"YOUR_IMAGE_EDIT_KEY\\"}"`,
+    curl: (o) =>
+      `curl -X PUT ${o}/api/image/ab12Cd34Ef -H "Content-Type: application/json" -d "{\\"imageBase64\\":\\"$(base64 -w0 shot.png)\\",\\"mimeType\\":\\"image/png\\",\\"editKey\\":\\"YOUR_IMAGE_EDIT_KEY\\"}"`,
   },
   {
     id: "image-versions",
     method: "GET",
     path: "/api/image/:id/versions",
     summary: "List permanent image versions, oldest first.",
-    notes: ["Public, unlimited reads. size is bytes; createdAt is an ISO timestamp; ext gives the version's file extension."],
+    notes: [
+      "Public, unlimited reads. size is bytes; createdAt is an ISO timestamp; ext gives the version's file extension.",
+    ],
     response: `{ "id": "ab12Cd34Ef", "versions": [{ "version": 1, "createdAt": "2026-11-25T10:00:00Z", "size": 68, "ext": "png", "width": 1, "height": 1 }] }`,
     curl: (o) => `curl ${o}/api/image/ab12Cd34Ef/versions`,
   },
@@ -355,7 +358,10 @@ const ENDPOINTS: Endpoint[] = [
     method: "GET",
     path: "/img/:id@:version.:ext",
     summary: "Exact bytes of a numbered image version, unchanged forever.",
-    notes: ["Use that version's extension. Unknown IDs, versions or mismatched extensions return 404 JSON.", "Cache-Control: public, max-age=31536000, immutable. No redirects, cookies or authentication."],
+    notes: [
+      "Use that version's extension. Unknown IDs, versions or mismatched extensions return 404 JSON.",
+      "Cache-Control: public, max-age=31536000, immutable. No redirects, cookies or authentication.",
+    ],
     response: `<binary image/png>`,
     curl: (o) => `curl -o original.png '${o}/img/ab12Cd34Ef@1.png'`,
   },

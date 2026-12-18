@@ -89,7 +89,9 @@ async function main() {
       if (result === "copied") copied++;
       else existing++;
       if (unique.size % 25 === 0) {
-        console.log(`Verified ${unique.size} unique objects (${copied} copied, ${existing} existing)`);
+        console.log(
+          `Verified ${unique.size} unique objects (${copied} copied, ${existing} existing)`,
+        );
       }
     }
   }

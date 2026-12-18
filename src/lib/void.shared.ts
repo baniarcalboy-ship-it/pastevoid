@@ -101,7 +101,9 @@ export function rawTextResponse(content: string, versioned = false): Response {
 }
 
 export function parseVersionedImageFile(value: string) {
-  const match = /^([A-Za-z0-9]{6,32})(?:@([1-9]\d{0,8}))?\.(png|jpg|webp|gif|avif|bmp)$/.exec(value);
+  const match = /^([A-Za-z0-9]{6,32})(?:@([1-9]\d{0,8}))?\.(png|jpg|webp|gif|avif|bmp)$/.exec(
+    value,
+  );
   if (!match?.[1] || !match[3]) return null;
   return { id: match[1], version: match[2] ? Number(match[2]) : null, ext: match[3] };
 }
