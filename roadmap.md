@@ -17,3 +17,11 @@
 - [x] Update API docs and stale immutable-paste copy.
 - [x] Add focused tests and verify all new flows end to end.
 - [x] Commit the completed changes.
+
+## Cloudflare pastes
+- [x] Confirm permission to create a Cloudflare D1 database named `pastevoid`.
+- [ ] Enable D1 access on the Cloudflare token — blocked: R2 works, D1 returns authentication error after reconnect.
+- [x] Prepare and test D1 metadata and deduplicated compressed R2 paste-byte storage — 34 tests pass, targeted lint and build checks pass; adapter remains inactive.
+- [ ] Create D1 tables and connect every paste/alias/library path after D1 access is granted.
+- [ ] Copy legacy paste versions and keys without changing URLs — blocked by the paused source database.
+- [ ] Verify paste creation, editing, versions, aliases, and library in the running app — waits on D1 permission and provisioning.

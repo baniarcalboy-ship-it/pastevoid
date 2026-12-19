@@ -44,3 +44,4 @@ use the editor.
 - Rate limiting uses the `hit_rate_limit` SQL function (fails open), with separate buckets per write type, because edge workers are stateless; reads are unlimited. Latest paste/alias/pack responses cache for 60 seconds, while numbered paste versions are immutable.
 - `/api/health` uptime comes from the database process start time (`void_uptime`), since edge isolates are short-lived.
 - Library listings read the stored `preview`/`line_count` columns, never full paste content, so list queries stay small.
+- Cloudflare paste preparation uses `cloudflare-d1.server.ts` for parameterized gateway queries and `cloudflare-pastes.server.ts` for SHA-256-addressed gzip objects in private R2; D1 stores metadata and atomically records versions with triggers. Do not activate it before the confirmed D1 schema and access are verified, so existing clients never switch to an unprovisioned store.
