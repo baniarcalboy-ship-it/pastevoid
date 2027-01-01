@@ -25,3 +25,12 @@
 - [ ] Create D1 tables and connect every paste/alias/library path after D1 access is granted.
 - [ ] Copy legacy paste versions and keys without changing URLs — waits for the source database to finish starting.
 - [ ] Verify paste creation, editing, versions, aliases, and library in the running app — waits on D1 permission and provisioning.
+
+## GitHub storage (replaces pending Cloudflare paste migration)
+- [x] Confirm public repository visibility and the `paste/pastes` and `paste/images` layout.
+- [x] Connect GitHub.
+- [x] Confirm destination: existing public `baniarcalboy-ship-it/pastevoid`, separate `storage` branch.
+- [ ] Implement GitHub content storage, preserving existing links, editing, versions, aliases, packs, and library.
+- [ ] Copy and verify existing content without deleting the source.
+- [ ] Verify creation and reads in the running app before activating and publishing.
+- [ ] Include all existing paste/image versions, aliases, and packs; remove runtime dependence on Lovable Cloud only after verification.
