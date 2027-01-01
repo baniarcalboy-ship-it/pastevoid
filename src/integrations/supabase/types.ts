@@ -22,6 +22,7 @@ export type Database = {
           target: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           edit_key_hash: string
@@ -59,6 +60,7 @@ export type Database = {
           version: number
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           content_hash: string
           created_at?: string
@@ -107,6 +109,7 @@ export type Database = {
           version: number
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           content_hash: string
           created_at?: string
@@ -142,6 +145,7 @@ export type Database = {
           image_id: string
           pack_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file: string
@@ -180,6 +184,7 @@ export type Database = {
           updated_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           edit_key_hash: string
@@ -207,6 +212,7 @@ export type Database = {
           size_bytes: number
           version: number
         }
+        ComputedFields: never
         Insert: {
           content: string
           content_hash: string
@@ -247,6 +253,7 @@ export type Database = {
           title: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           content: string
           content_hash: string
@@ -282,6 +289,7 @@ export type Database = {
           ip: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           bucket: string
           hits?: number
@@ -377,8 +385,8 @@ export type Database = {
         }
         Returns: number
       }
-      void_stats: { Args: never; Returns: Json }
-      void_uptime: { Args: never; Returns: number }
+      void_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      void_uptime: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
       [_ in never]: never
