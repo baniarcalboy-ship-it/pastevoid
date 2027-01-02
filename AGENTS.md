@@ -45,3 +45,5 @@ use the editor.
 - `/api/health` uptime comes from the database process start time (`void_uptime`), since edge isolates are short-lived.
 - Library listings read the stored `preview`/`line_count` columns, never full paste content, so list queries stay small.
 - Cloudflare paste preparation uses `cloudflare-d1.server.ts` for parameterized gateway queries and `cloudflare-pastes.server.ts` for SHA-256-addressed gzip objects in private R2; D1 stores metadata and atomically records versions with triggers. Do not activate it before the confirmed D1 schema and access are verified, so existing clients never switch to an unprovisioned store.
+
+- GitHub storage runs on the isolated `storage` branch of the confirmed repository, never the synced code branch; `github-storage.server.ts` uses gateway credentials, encrypted proofs and paste bytes, and non-forced atomic Git tree/commit/ref updates to preserve versions under concurrent writes. Activate through `GITHUB_STORAGE_ACTIVE` only after verified migration; images are SHA-256-addressed raw blobs and catalog pages contain at most 24 public summaries.

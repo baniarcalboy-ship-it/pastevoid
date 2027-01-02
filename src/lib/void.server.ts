@@ -1,4 +1,5 @@
 // Server-only data access for PasteVoid. Import dynamically from route handlers.
+import { githubStorageActive } from "./github-storage.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { downloadR2Object, r2Configured, uploadR2Object } from "./cloudflare-r2.server";
 import {
@@ -13,6 +14,8 @@ import {
 
 /** Returns true when the caller is within the limit. Fails open if the limiter is unreachable. */
 export async function allowRequest(ip: string, bucket: string, max: number, windowSeconds = 60) {
+  if (githubStorageActive())
+    return (await import("./github-void.server")).allowRequest(ip, bucket, max, windowSeconds);
   const { data, error } = await supabaseAdmin.rpc("hit_rate_limit", {
     _ip: ip,
     _bucket: bucket,
@@ -27,6 +30,7 @@ export async function allowRequest(ip: string, bucket: string, max: number, wind
 }
 
 export async function createPaste(input: PasteInput): Promise<{ id: string; editKey: string }> {
+  if (githubStorageActive()) return (await import("./github-void.server")).createPaste(input);
   const contentHash = await sha256Hex(input.content);
   const editKey = newEditKey();
   const editKeyHash = await sha256Hex(editKey);
@@ -54,6 +58,8 @@ export async function createPaste(input: PasteInput): Promise<{ id: string; edit
 
 /** -1 = missing, 0 = forbidden, positive = new version. */
 export async function updatePaste(id: string, content: string, editKey: string): Promise<number> {
+  if (githubStorageActive())
+    return (await import("./github-void.server")).updatePaste(id, content, editKey);
   const [contentHash, editKeyHash] = await Promise.all([sha256Hex(content), sha256Hex(editKey)]);
   const { data, error } = await supabaseAdmin.rpc("update_paste", {
     _id: id,
@@ -69,11 +75,14 @@ export async function updatePaste(id: string, content: string, editKey: string):
 }
 
 export async function getPasteContent(id: string): Promise<string | null> {
+  if (githubStorageActive()) return (await import("./github-void.server")).getPasteContent(id);
   const { data } = await supabaseAdmin.from("pastes").select("content").eq("id", id).maybeSingle();
   return data?.content ?? null;
 }
 
 export async function getPasteVersionContent(id: string, version: number): Promise<string | null> {
+  if (githubStorageActive())
+    return (await import("./github-void.server")).getPasteVersionContent(id, version);
   const { data } = await supabaseAdmin
     .from("paste_versions")
     .select("content")
@@ -84,6 +93,7 @@ export async function getPasteVersionContent(id: string, version: number): Promi
 }
 
 export async function listPasteVersions(id: string) {
+  if (githubStorageActive()) return (await import("./github-void.server")).listPasteVersions(id);
   const paste = await supabaseAdmin.from("pastes").select("id").eq("id", id).maybeSingle();
   if (paste.error) throw new Error(paste.error.message);
   if (!paste.data) return null;
@@ -101,6 +111,7 @@ export async function listPasteVersions(id: string) {
 }
 
 export async function getPaste(id: string) {
+  if (githubStorageActive()) return (await import("./github-void.server")).getPaste(id);
   const { data } = await supabaseAdmin
     .from("pastes")
     .select("id, title, language, content, size_bytes, created_at, version")
@@ -111,6 +122,7 @@ export async function getPaste(id: string) {
 
 /** Pack-only identities cannot be edited; their bytes still share immutable storage. */
 export async function createImage(img: ParsedImage): Promise<{ id: string; ext: string }> {
+  if (githubStorageActive()) return (await import("./github-void.server")).createImage(img);
   const hash = await sha256Hex(img.bytes);
   const existing = await supabaseAdmin
     .from("images")
@@ -135,6 +147,7 @@ export async function createImage(img: ParsedImage): Promise<{ id: string; ext: 
 }
 
 export async function getImageMeta(id: string) {
+  if (githubStorageActive()) return (await import("./github-void.server")).getImageMeta(id);
   const { data } = await supabaseAdmin
     .from("images")
     .select("id, ext, mime_type, size_bytes, width, height, created_at, version")
@@ -200,6 +213,7 @@ function imageRpcArgs(img: ParsedImage, hash: string, path: string, id: string, 
 }
 
 export async function createEditableImage(img: ParsedImage) {
+  if (githubStorageActive()) return (await import("./github-void.server")).createEditableImage(img);
   const editKey = newEditKey();
   const [hash, keyHash] = await Promise.all([sha256Hex(img.bytes), sha256Hex(editKey)]);
   const path = await storeImageBytes(img, hash);
@@ -217,6 +231,8 @@ export async function createEditableImage(img: ParsedImage) {
 
 /** Verify ownership before storing bytes; RPC repeats the check atomically. */
 export async function updateImage(id: string, img: ParsedImage, editKey: string) {
+  if (githubStorageActive())
+    return (await import("./github-void.server")).updateImage(id, img, editKey);
   const keyHash = await sha256Hex(editKey);
   const { data, error } = await supabaseAdmin
     .from("images")
@@ -237,6 +253,7 @@ export async function updateImage(id: string, img: ParsedImage, editKey: string)
 }
 
 export async function listImageVersions(id: string) {
+  if (githubStorageActive()) return (await import("./github-void.server")).listImageVersions(id);
   const image = await getImageMeta(id);
   if (!image) return null;
   const { data, error } = await supabaseAdmin
@@ -256,6 +273,8 @@ export async function listImageVersions(id: string) {
 }
 
 export async function getImageFile(id: string, version: number | null, ext: string) {
+  if (githubStorageActive())
+    return (await import("./github-void.server")).getImageFile(id, version, ext);
   const query =
     version === null
       ? supabaseAdmin.from("images").select("storage_path, mime_type, ext").eq("id", id)
@@ -272,6 +291,7 @@ export async function getImageFile(id: string, version: number | null, ext: stri
 }
 
 export async function downloadImage(path: string): Promise<Blob | null> {
+  if (githubStorageActive()) return (await import("./github-void.server")).downloadImage(path);
   if (r2Configured()) {
     const stored = await downloadR2Object(path);
     if (stored) return stored;
@@ -283,12 +303,14 @@ export async function downloadImage(path: string): Promise<Blob | null> {
 }
 
 export async function getStats(): Promise<{ pastes: number; images: number }> {
+  if (githubStorageActive()) return (await import("./github-void.server")).getStats();
   const { data } = await supabaseAdmin.rpc("void_stats");
   const s = (data ?? {}) as { pastes?: number; images?: number };
   return { pastes: s.pastes ?? 0, images: s.images ?? 0 };
 }
 
 export async function getDbUptime(): Promise<number | null> {
+  if (githubStorageActive()) return (await import("./github-void.server")).getDbUptime();
   const { data, error } = await supabaseAdmin.rpc("void_uptime");
   return error || typeof data !== "number" ? null : data;
 }
@@ -302,6 +324,8 @@ export async function createAlias(
   target: string,
   editKey: string,
 ): Promise<AliasWriteResult> {
+  if (githubStorageActive())
+    return (await import("./github-void.server")).createAlias(name, target, editKey);
   const editKeyHash = await sha256Hex(editKey);
   const { data: paste, error: pasteError } = await supabaseAdmin
     .from("pastes")
@@ -325,6 +349,8 @@ export async function updateAlias(
   target: string,
   editKey: string,
 ): Promise<AliasWriteResult> {
+  if (githubStorageActive())
+    return (await import("./github-void.server")).updateAlias(name, target, editKey);
   const editKeyHash = await sha256Hex(editKey);
   const { data: alias, error: aliasError } = await supabaseAdmin
     .from("aliases")
@@ -352,6 +378,7 @@ export async function updateAlias(
 }
 
 export async function getAliasContent(name: string): Promise<string | null> {
+  if (githubStorageActive()) return (await import("./github-void.server")).getAliasContent(name);
   const { data, error } = await supabaseAdmin
     .from("aliases")
     .select("target")
@@ -378,6 +405,7 @@ export async function createPack(
   name: string,
   images: PackImageInput[],
 ): Promise<{ id: string; editKey: string }> {
+  if (githubStorageActive()) return (await import("./github-void.server")).createPack(name, images);
   const editKey = newEditKey();
   const editKeyHash = await sha256Hex(editKey);
   const items = await storePackImages(images);
@@ -403,6 +431,8 @@ export async function updatePack(
   images: PackImageInput[],
   editKey: string,
 ): Promise<number> {
+  if (githubStorageActive())
+    return (await import("./github-void.server")).updatePack(id, images, editKey);
   const editKeyHash = await sha256Hex(editKey);
   const { data: pack, error: packError } = await supabaseAdmin
     .from("packs")
@@ -424,6 +454,7 @@ export async function updatePack(
 }
 
 export async function getPackManifest(id: string) {
+  if (githubStorageActive()) return (await import("./github-void.server")).getPackManifest(id);
   const { data: pack, error: packError } = await supabaseAdmin
     .from("packs")
     .select("id, version")
@@ -465,6 +496,7 @@ export async function getPackManifest(id: string) {
 }
 
 export async function getPackFile(id: string, file: string) {
+  if (githubStorageActive()) return (await import("./github-void.server")).getPackFile(id, file);
   const { data: item, error: itemError } = await supabaseAdmin
     .from("pack_items")
     .select("image_id")
@@ -495,6 +527,8 @@ function escapeLike(q: string) {
 }
 
 export async function listPastes(page: number, q: string, language: string) {
+  if (githubStorageActive())
+    return (await import("./github-void.server")).listPastes(page, q, language);
   let query = supabaseAdmin
     .from("pastes")
     .select("id, title, language, preview, size_bytes, line_count, created_at", { count: "exact" })
@@ -511,6 +545,7 @@ export async function listPastes(page: number, q: string, language: string) {
 }
 
 export async function listImages(page: number, q: string) {
+  if (githubStorageActive()) return (await import("./github-void.server")).listImages(page, q);
   let query = supabaseAdmin
     .from("images")
     .select("id, ext, size_bytes, width, height, created_at", { count: "exact" })
